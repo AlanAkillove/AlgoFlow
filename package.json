@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "ACM Algorithm Visualization & Presentation Tool",
-  "author": "CQUE-ACMers Aki",
+  "author": "Jianqiu Zheng",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -11,13 +11,14 @@
     "build": "pnpm -r build",
     "lint": "eslint packages --ext .ts,.vue",
     "format": "prettier --write \"packages/**/*.{ts,vue,json,css}\"",
-    "test": "vitest",
+    "test": "vitest run",
     "cli": "pnpm --filter @algoflow/cli start"
   },
   "engines": {
     "node": ">=18.0.0"
   },
   "devDependencies": {
+    "@algoflow/cli": "workspace:*",
     "@types/marked": "^6.0.0",
     "@types/node": "^20.11.0",
     "@typescript-eslint/eslint-plugin": "^7.0.0",
