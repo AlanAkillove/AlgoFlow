@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
 import pc from 'picocolors'
 import open from 'open'
 
@@ -59,9 +60,8 @@ export function devCommand(file: string, options: DevOptions): void {
     
     // Parse actual port from Vite output
     // Vite outputs like: "➜  Local:   http://localhost:3000/"
-    // But with ANSI codes: "localhost:\u001b[1m3000\u001b[22m"
-    // So we need to strip ANSI codes first
-    const cleanOutput = output.replace(/\x1b\[[0-9;]*m/g, '')
+    // With ANSI codes the port is wrapped, so strip them first
+    const cleanOutput = stripVTControlCharacters(output)
     const portMatch = cleanOutput.match(/localhost:(\d+)/)
     if (portMatch && !serverReady) {
       actualPort = parseInt(portMatch[1], 10)

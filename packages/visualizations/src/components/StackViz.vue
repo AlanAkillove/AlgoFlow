@@ -327,7 +327,6 @@ function calculateStackLayout(
     if (i < visibleStart) return // Skip items not visible
     
     const visibleIndex = i - visibleStart
-    const stackIndex = totalItems - 1 - i // Top-to-bottom index
     
     const elementWidth = Math.min(itemWidth, width - padding * 2)
     const elementHeight = itemHeight
@@ -416,7 +415,6 @@ function render(): void {
   // Draw stack elements
   elements.forEach((element) => {
     const color = getElementColor(element.index)
-    const state = elementStates.value.get(element.index)
 
     // Draw element box
     renderer!.setShape({
@@ -521,7 +519,7 @@ onUnmounted(() => {
 })
 
 // Watch for data changes
-watch(() => props.data, (newData) => {
+watch(() => props.data, () => {
   resetState()
   render()
 }, { deep: true })

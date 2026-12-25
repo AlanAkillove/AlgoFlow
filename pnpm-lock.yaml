@@ -18,6 +18,9 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
     devDependencies:
+      '@algoflow/cli':
+        specifier: workspace:*
+        version: link:packages/cli
       '@types/marked':
         specifier: ^6.0.0
         version: 6.0.0

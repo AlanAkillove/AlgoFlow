@@ -552,21 +552,20 @@ AlgoFlow 提供完整的功能支持：
 # 🎉 开始使用
 
 ```bash
-# 安装
-npm install -g algoflow
+# 克隆并构建
+git clone https://github.com/AlanAkillove/AlgoFlow.git
+cd AlgoFlow && pnpm install && pnpm build
 
 # 快速体验
-algoflow demo
+pnpm exec algoflow demo
 
 # 创建你的演示
-algoflow dev my-slides.md
+pnpm exec algoflow dev my-slides.md
 ```
 
 <v-click />
 
-**GitHub**: github.com/algoflow/algoflow
-
-**文档**: algoflow.dev
+**GitHub**: github.com/AlanAkillove/AlgoFlow
 
 ---
 

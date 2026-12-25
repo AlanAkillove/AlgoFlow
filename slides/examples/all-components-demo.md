@@ -244,4 +244,4 @@ algoflow dev slides.md
 - ✅ 颜色主题配置
 - ✅ 响应式布局
 
-GitHub: **algoflow/algoflow**
+GitHub: **AlanAkillove/AlgoFlow**

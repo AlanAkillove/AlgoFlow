@@ -268,7 +268,7 @@ function applyStep(step: AnimationStep): void {
     
     case 'move':
       if (targets.length === 2 && step.value !== undefined) {
-        const [from, to] = targets as [number, number]
+        const [, to] = targets as [number, number]
         currentData.value[to] = step.value as number
       }
       break
@@ -405,7 +405,7 @@ onUnmounted(() => {
 })
 
 // Watch for data changes
-watch(() => props.data, (newData) => {
+watch(() => props.data, () => {
   resetState()
   render()
 }, { deep: true })

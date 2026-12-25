@@ -4,18 +4,10 @@
  * 安全地执行 JavaScript 脚本生成动画数据
  */
 
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
-import { writeFileSync, unlinkSync, existsSync } from 'node:fs'
-import type { AnimationStep } from '@algoflow/animation'
 import { 
-  type AnimationOutput, 
   type ScriptContext, 
   type ScriptOptions, 
   type ScriptResult,
-  type AlgoFlowAPI,
-  type VizType,
   createAlgoFlowAPI,
 } from './api'
 
@@ -24,53 +16,6 @@ import {
 // ============================================
 
 const DEFAULT_TIMEOUT = 5000
-const DEFAULT_MEMORY_LIMIT = 128
-
-// ============================================
-// Worker 脚本模板
-// ============================================
-
-/**
- * 生成 Worker 脚本代码
- */
-function generateWorkerScript(scriptCode: string): string {
-  return `
-const { parentPort } = require('worker_threads')
-
-// 模拟 console.log
-const logs = []
-const console = {
-  log: (...args) => logs.push(args.map(a => String(a)).join(' ')),
-  error: (...args) => logs.push('[ERROR] ' + args.map(a => String(a)).join(' ')),
-  warn: (...args) => logs.push('[WARN] ' + args.map(a => String(a)).join(' ')),
-}
-
-// API 对象（由父线程注入）
-let algoflow = null
-
-// 用户脚本执行
-async function run() {
-  try {
-    // 执行用户脚本
-    ${scriptCode}
-    
-    // 返回结果
-    parentPort.postMessage({
-      type: 'complete',
-      logs: logs,
-    })
-  } catch (error) {
-    parentPort.postMessage({
-      type: 'error',
-      error: error.message,
-      logs: logs,
-    })
-  }
-}
-
-run()
-`
-}
 
 // ============================================
 // 沙箱执行器
@@ -116,13 +61,6 @@ export async function executeScript(
         warn: (msg: string) => api.log(`[WARN] ${msg}`),
       },
     }
-    
-    // 包装用户代码
-    const wrappedCode = `
-      return (async function(algoflow, console) {
-        ${code}
-      })(algoflow, console)
-    `
     
     // 创建超时 Promise
     const timeoutPromise = new Promise<never>((_, reject) => {

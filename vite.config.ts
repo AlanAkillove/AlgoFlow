@@ -8,6 +8,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => {
   const isDev = command === 'serve'
+  // Set ALGOFLOW_APP_BUILD=1 to build the demo app instead of the visualization library
+  const isAppBuild = process.env.ALGOFLOW_APP_BUILD === '1'
+  const isLibBuild = !isDev && !isAppBuild
   
   return {
     plugins: [vue()],
@@ -22,8 +25,8 @@ export default defineConfig(({ command }) => {
       port: 3000,
       open: false,
     },
-    // Only use lib mode for build, not dev
-    ...(isDev ? {} : {
+    // Only use lib mode for library builds, not dev or app builds
+    ...(isLibBuild ? {
       build: {
         lib: {
           entry: resolve(__dirname, 'packages/visualizations/src/index.ts'),
@@ -39,6 +42,6 @@ export default defineConfig(({ command }) => {
           },
         },
       },
-    }),
+    } : {}),
   }
 })

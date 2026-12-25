@@ -18,6 +18,8 @@ program
   .description('AlgoFlow CLI - Algorithm Visualization Presentation Tool')
   .version('0.1.0')
   .usage('[command] [options]')
+  // Let subcommands own their options (-p/--port, -o/--output) instead of the root program
+  .enablePositionalOptions()
 
 // ============================================
 // Main command: algoflow <file>
@@ -102,10 +104,10 @@ program
 // ============================================
 program
   .command('build <file>')
-  .description('Build static HTML from a Markdown file')
+  .description('Build a static presentation bundle from a Markdown file')
   .alias('b')
   .option('-o, --output <dir>', 'Output directory', 'dist')
-  .option('--base <path>', 'Base path for URLs', '/')
+  .option('--base <path>', 'Base path for URLs', './')
   .action((file, options) => {
     buildCommand(file, {
       output: options.output,
@@ -166,7 +168,12 @@ program
 // Error handling
 // ============================================
 program.exitOverride((err) => {
-  if (err.code === 'commander.help' || err.code === 'commander.version') {
+  if (
+    err.exitCode === 0 ||
+    err.code === 'commander.helpDisplayed' ||
+    err.code === 'commander.version' ||
+    err.code === 'commander.help'
+  ) {
     process.exit(0)
   }
   console.error(pc.red(`Error: ${err.message}`))

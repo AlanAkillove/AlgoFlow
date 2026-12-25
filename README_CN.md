@@ -69,15 +69,15 @@
 
 ```bash
 # 克隆仓库
-git clone https://github.com/yourusername/algoflow.git
-cd algoflow
+git clone https://github.com/AlanAkillove/AlgoFlow.git
+cd AlgoFlow
 
-# 安装依赖
+# 安装依赖并构建所有包（包括 CLI）
 pnpm install
-
-# 全局链接 CLI
-pnpm install -g
+pnpm build
 ```
+
+> CLI 未发布到 npm。执行 `pnpm install` 和 `pnpm build` 后，请在仓库根目录通过 `pnpm exec algoflow ...` 调用。
 
 ### 创建第一个演示文稿
 
@@ -86,7 +86,7 @@ pnpm install -g
 echo "# 你好 AlgoFlow\n\n欢迎使用算法可视化工具！" > slides/my-presentation.md
 
 # 启动开发服务器
-algoflow slides/my-presentation.md
+pnpm exec algoflow slides/my-presentation.md
 ```
 
 ---
@@ -145,6 +145,11 @@ layout: center
 | `array` | ArrayViz | 数组可视化（柱状图） |
 | `tree` | TreeViz | 二叉树/多叉树可视化 |
 | `graph` | GraphViz | 图可视化（力导向布局） |
+| `stack` | StackViz | 栈可视化（push/pop/peek） |
+| `queue` | QueueViz | 队列可视化（enqueue/dequeue） |
+| `heap` | HeapViz | 二叉堆可视化 |
+| `bst` | BSTViz | 二叉搜索树可视化 |
+| `sorting` | SortingViz | 排序算法可视化 |
 
 ### 动画动作
 
@@ -193,35 +198,52 @@ layout: center
 
 ## 🔧 CLI 命令
 
+CLI 未发布到 npm。请在 `pnpm build` 之后，于仓库根目录运行：
+
 ```bash
-# 启动开发服务器
-algoflow <文件>
-algoflow dev <文件>
-algoflow serve <文件>
+# 启动开发服务器（主命令，或 `dev` / `serve` / `s`）
+pnpm exec algoflow <文件>
+pnpm exec algoflow dev <文件>
 
-# 构建静态 HTML
-algoflow build <文件> -o dist
+# 启动内置演示文稿（`demo` / `d`）
+pnpm exec algoflow demo
 
-# 导出为 PDF
-algoflow export <文件> -f pdf -o export
+# 构建静态演示包（HTML + 资源 + Markdown）（`build` / `b`）
+pnpm exec algoflow build <文件> -o dist
 
-# 导出为 PNG 图片
-algoflow export <文件> -f png -o export
+# 导出为 PDF（`export` / `e`）
+# 前提：开发服务器已在运行（默认端口 3000，可用 -p 指定）
+# 且已安装 Playwright Chromium（pnpm exec playwright install chromium）
+pnpm exec algoflow export <文件> -f pdf -o export -p 3000
 
-# 验证动画 JSON
-algoflow validate <文件>
+# 导出为 PNG 图片（前提与 PDF 导出相同）
+pnpm exec algoflow export <文件> -f png -o export -p 3000
 
-# 预览动画 JSON
-algoflow preview <文件>
+# 按 Schema 验证动画 JSON
+pnpm exec algoflow validate <文件>
+
+# 在浏览器中预览动画 JSON
+pnpm exec algoflow preview <文件>
+
+# 将动画 JSON 嵌入 Markdown 文件
+pnpm exec algoflow embed -m <md文件> -a <动画JSON> [-t '<ArrayViz />'] [-o <输出文件>]
+
+# 执行 JavaScript 或 Python 脚本生成动画 JSON（`exec` / `x`）
+pnpm exec algoflow exec <script.js|script.py> [-o animation.json]
+pnpm exec algoflow exec --template bubble -o bubble.js
 ```
+
+- `build` 会在输出目录写入 `index.html`、带哈希的 `assets/` 以及幻灯片 Markdown。用任意静态文件服务器托管该目录并打开 `index.html` 即可。
+- `export` 通过无头浏览器访问正在运行的开发服务器，请先在另一个终端启动开发服务器（如 `pnpm exec algoflow dev <文件> -p 3000`），并执行一次 `pnpm exec playwright install chromium` 安装浏览器。每一页会导出为单独文件（`slide-01.pdf` / `slide-01.png` ...）。
 
 ### CLI 选项
 
 | 选项 | 描述 |
 |------|------|
 | `-p, --port <端口>` | 服务器端口（默认：3000） |
-| `-o, --output <目录>` | 输出目录 |
+| `-o, --output <目录>` | 输出目录（`build`、`export`）或输出文件（`exec`、`embed`） |
 | `-f, --format <格式>` | 导出格式（pdf/png） |
+| `--base <路径>` | `build` 产物中 URL 的基础路径（默认：`./`） |
 | `--no-open` | 不自动打开浏览器 |
 
 ---
@@ -233,7 +255,7 @@ algoflow/
 ├── packages/
 │   ├── core/           # Markdown 解析、渲染、主题
 │   ├── animation/      # 动画播放器、Canvas 渲染器
-│   ├── visualizations/ # ArrayViz、TreeViz、GraphViz
+│   ├── visualizations/ # ArrayViz、TreeViz、GraphViz、StackViz、QueueViz、HeapViz、BSTViz、SortingViz
 │   ├── effects/        # 打字机效果等
 │   └── cli/            # CLI 命令
 ├── src/
@@ -277,6 +299,9 @@ pnpm build
 
 # 运行代码检查
 pnpm lint
+
+# 运行测试
+pnpm test
 ```
 
 ---

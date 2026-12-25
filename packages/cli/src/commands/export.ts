@@ -1,12 +1,48 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import pc from 'picocolors'
-import { chromium, type Browser } from 'playwright'
+import { chromium, type Browser, type Page } from 'playwright'
 
 interface ExportOptions {
   output: string
   format: 'pdf' | 'png'
   port: number
+}
+
+const MAX_PRESSES_PER_SLIDE = 60
+
+/**
+ * Parse the total slide count from the `.page-indicator` text (e.g. "1 / 12").
+ */
+export function parseTotalSlides(indicatorText: string | null | undefined, fallback = 1): number {
+  const match = indicatorText?.match(/(\d+)\s*\/\s*(\d+)/)
+  if (match) {
+    const total = parseInt(match[2], 10)
+    if (total > 0) return total
+  }
+  return fallback
+}
+
+/**
+ * Read the current slide number from the `.page-indicator` element.
+ */
+async function getCurrentSlideNumber(page: Page): Promise<number> {
+  const text = await page.evaluate(() => {
+    return document.querySelector('.page-indicator')?.textContent ?? ''
+  })
+  const match = text.match(/(\d+)\s*\/\s*(\d+)/)
+  return match ? parseInt(match[1], 10) : 1
+}
+
+/**
+ * Advance to the target slide, pressing ArrowRight past any v-click steps.
+ */
+async function goToSlide(page: Page, target: number): Promise<void> {
+  for (let press = 0; press < MAX_PRESSES_PER_SLIDE; press++) {
+    if ((await getCurrentSlideNumber(page)) >= target) return
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(200)
+  }
 }
 
 /**
@@ -58,7 +94,7 @@ export async function exportCommand(file: string, options: ExportOptions): Promi
     // Start dev server or use existing
     const port = options.port || 3000
     const relativePath = path.relative(projectRoot, filePath).replace(/\\/g, '/')
-    const url = `http://localhost:${port}?file=${encodeURIComponent(relativePath)}&export=pdf`
+    const url = `http://localhost:${port}?file=${encodeURIComponent(relativePath)}&export=${format}`
     
     console.log(pc.dim(`  Opening ${url}...`))
     
@@ -69,15 +105,15 @@ export async function exportCommand(file: string, options: ExportOptions): Promi
     await page.waitForSelector('.slide-renderer', { timeout: 30000 })
     await page.waitForTimeout(1000) // Additional wait for animations
     
-    // Get total slides
-    const totalSlides = await page.evaluate(() => {
-      // @ts-ignore - runs in browser context
-      const app = document.querySelector('.algoflow-app')
-      if (!app) return 0
-      // Try to get from Vue app state
-      const slideCount = app.querySelectorAll('.slide-renderer').length
-      return slideCount || 1
+    // Get total slides from the page indicator, falling back to rendered slide count
+    const slideInfo = await page.evaluate(() => {
+      const indicator = document.querySelector('.page-indicator')
+      return {
+        indicatorText: indicator?.textContent ?? null,
+        rendererCount: document.querySelectorAll('.slide-renderer').length,
+      }
     })
+    const totalSlides = parseTotalSlides(slideInfo.indicatorText, slideInfo.rendererCount || 1)
     
     console.log(pc.dim(`  Found ${totalSlides} slide(s)`))
     
@@ -87,15 +123,13 @@ export async function exportCommand(file: string, options: ExportOptions): Promi
       
       // Navigate to slide
       if (i > 0) {
-        await page.keyboard.press('ArrowRight')
+        await goToSlide(page, i + 1)
         await page.waitForTimeout(500) // Wait for transition
       }
       
       // Hide navigation for cleaner export
       await page.evaluate(() => {
-        // @ts-ignore - runs in browser context
-        const nav = document.querySelector('.slide-nav')
-        // @ts-ignore - runs in browser context
+        const nav = document.querySelector<HTMLElement>('.slide-nav')
         if (nav) nav.style.display = 'none'
       })
       
@@ -117,9 +151,7 @@ export async function exportCommand(file: string, options: ExportOptions): Promi
       
       // Restore navigation
       await page.evaluate(() => {
-        // @ts-ignore - runs in browser context
-        const nav = document.querySelector('.slide-nav')
-        // @ts-ignore - runs in browser context
+        const nav = document.querySelector<HTMLElement>('.slide-nav')
         if (nav) nav.style.display = ''
       })
     }
@@ -128,11 +160,16 @@ export async function exportCommand(file: string, options: ExportOptions): Promi
     console.log(pc.dim(`  Files saved to: ${outputDir}\n`))
     
   } catch (err) {
-    console.error(pc.red(`\nError during export: ${(err as Error).message}`))
+    const message = (err as Error).message
+    console.error(pc.red(`\nError during export: ${message}`))
     
-    if ((err as Error).message.includes('net::ERR_CONNECTION_REFUSED')) {
+    if (message.includes('net::ERR_CONNECTION_REFUSED')) {
       console.log(pc.yellow('\n  Tip: Make sure the dev server is running:'))
-      console.log(pc.dim(`    algoflow dev ${file}`))
+      console.log(pc.dim(`    algoflow dev ${file} -p ${options.port || 3000}`))
+    }
+    if (message.includes("Executable doesn't exist") || message.includes('browserType.launch')) {
+      console.log(pc.yellow('\n  Tip: Install the Playwright Chromium browser first:'))
+      console.log(pc.dim('    pnpm exec playwright install chromium'))
     }
     
     process.exit(1)

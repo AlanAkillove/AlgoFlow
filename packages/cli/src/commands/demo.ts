@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { stripVTControlCharacters } from 'node:util'
 import pc from 'picocolors'
 import open from 'open'
 
@@ -55,7 +56,7 @@ export function demoCommand(options: DemoOptions): void {
     process.stdout.write(data)
     
     // Parse actual port from Vite output
-    const cleanOutput = output.replace(/\x1b\[[0-9;]*m/g, '')
+    const cleanOutput = stripVTControlCharacters(output)
     const portMatch = cleanOutput.match(/localhost:(\d+)/)
     if (portMatch && !serverReady) {
       actualPort = parseInt(portMatch[1], 10)
