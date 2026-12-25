@@ -69,15 +69,15 @@ A modern, Markdown-based presentation tool designed for algorithm visualization,
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/algoflow.git
-cd algoflow
+git clone https://github.com/AlanAkillove/AlgoFlow.git
+cd AlgoFlow
 
-# Install dependencies
+# Install dependencies and build all packages (including the CLI)
 pnpm install
-
-# Link CLI globally
-pnpm install -g
+pnpm build
 ```
+
+> The CLI is not published to npm. After `pnpm install` and `pnpm build`, run it from the repository root with `pnpm exec algoflow ...`.
 
 ### Create Your First Presentation
 
@@ -86,7 +86,7 @@ pnpm install -g
 echo "# Hello AlgoFlow\n\nWelcome to algorithm visualization!" > slides/my-presentation.md
 
 # Start the dev server
-algoflow slides/my-presentation.md
+pnpm exec algoflow slides/my-presentation.md
 ```
 
 ---
@@ -145,6 +145,11 @@ Use the `algoflow` code block syntax for clean, standard Markdown:
 | `array` | ArrayViz | Array visualization with bars |
 | `tree` | TreeViz | Binary/n-ary tree visualization |
 | `graph` | GraphViz | Graph with force-directed layout |
+| `stack` | StackViz | Stack visualization with push/pop/peek |
+| `queue` | QueueViz | Queue visualization with enqueue/dequeue |
+| `heap` | HeapViz | Binary heap visualization |
+| `bst` | BSTViz | Binary search tree visualization |
+| `sorting` | SortingViz | Sorting algorithm visualization |
 
 ### Animation Actions
 
@@ -193,35 +198,52 @@ Reveal content step by step:
 
 ## 🔧 CLI Commands
 
+The CLI is not published to npm. Run it from the repository root after `pnpm build`:
+
 ```bash
-# Start dev server
-algoflow <file>
-algoflow dev <file>
-algoflow serve <file>
+# Start dev server (main command, or `dev` / `serve` / `s`)
+pnpm exec algoflow <file>
+pnpm exec algoflow dev <file>
 
-# Build static HTML
-algoflow build <file> -o dist
+# Start the built-in demo presentation (`demo` / `d`)
+pnpm exec algoflow demo
 
-# Export to PDF
-algoflow export <file> -f pdf -o export
+# Build a static presentation bundle (HTML + assets + Markdown) (`build` / `b`)
+pnpm exec algoflow build <file> -o dist
 
-# Export to PNG images
-algoflow export <file> -f png -o export
+# Export to PDF (`export` / `e`)
+# Requires: the dev server is already running (default port 3000, change with -p)
+# and Playwright Chromium is installed (pnpm exec playwright install chromium)
+pnpm exec algoflow export <file> -f pdf -o export -p 3000
 
-# Validate animation JSON
-algoflow validate <file>
+# Export to PNG images (same prerequisites as PDF export)
+pnpm exec algoflow export <file> -f png -o export -p 3000
 
-# Preview animation JSON
-algoflow preview <file>
+# Validate animation JSON against the schema
+pnpm exec algoflow validate <file>
+
+# Preview animation JSON in a browser
+pnpm exec algoflow preview <file>
+
+# Embed animation JSON into a Markdown file
+pnpm exec algoflow embed -m <md-file> -a <animation-json> [-t '<ArrayViz />'] [-o <output>]
+
+# Execute a JavaScript or Python script to generate animation JSON (`exec` / `x`)
+pnpm exec algoflow exec <script.js|script.py> [-o animation.json]
+pnpm exec algoflow exec --template bubble -o bubble.js
 ```
+
+- `build` writes `index.html`, hashed `assets/`, and the slide Markdown into the output directory. Serve that directory with any static file server and open `index.html`.
+- `export` drives a headless browser against the running dev server, so start the dev server in another terminal first (e.g. `pnpm exec algoflow dev <file> -p 3000`) and install the browser once with `pnpm exec playwright install chromium`. Every slide is exported to its own file (`slide-01.pdf` / `slide-01.png`, ...).
 
 ### CLI Options
 
 | Option | Description |
 |--------|-------------|
 | `-p, --port <port>` | Server port (default: 3000) |
-| `-o, --output <dir>` | Output directory |
+| `-o, --output <dir>` | Output directory (`build`, `export`) or output file (`exec`, `embed`) |
 | `-f, --format <format>` | Export format (pdf/png) |
+| `--base <path>` | Base path for URLs in `build` output (default: `./`) |
 | `--no-open` | Don't open browser automatically |
 
 ---
@@ -233,7 +255,7 @@ algoflow/
 ├── packages/
 │   ├── core/           # Markdown parsing, rendering, theming
 │   ├── animation/      # AnimationPlayer, Canvas renderer
-│   ├── visualizations/ # ArrayViz, TreeViz, GraphViz
+│   ├── visualizations/ # ArrayViz, TreeViz, GraphViz, StackViz, QueueViz, HeapViz, BSTViz, SortingViz
 │   ├── effects/        # Typewriter and other effects
 │   └── cli/            # CLI commands
 ├── src/
@@ -277,6 +299,9 @@ pnpm build
 
 # Run linting
 pnpm lint
+
+# Run tests
+pnpm test
 ```
 
 ---
