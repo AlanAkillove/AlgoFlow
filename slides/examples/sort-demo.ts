@@ -1,6 +1,6 @@
 /**
  * ArrayViz 演示数据
- * 用于 sorting算法可视化
+ * 用于 sorting 算法可视化
  */
 
 import type { AnimationStep } from '@algoflow/animation'
