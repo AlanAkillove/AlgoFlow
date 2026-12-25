@@ -56,22 +56,9 @@ export function calculateTreeLayout(
   // Create hierarchy
   const root = hierarchy(rootData, (d) => d.children)
   
-  // Get tree depth and width for calculating optimal spacing
-  const treeDepth = root.height // max depth
-  const leaves = root.leaves() // all leaf nodes
-  const treeWidth = leaves.length
-  
-  // Calculate optimal node spacing based on tree size
-  const minHorizontalSpacing = nodeRadius * 2.5
-  const minVerticalSpacing = nodeRadius * 3.5
-  
   // Calculate available space with more padding for edges
   const availableWidth = width - padding * 2
   const availableHeight = height - padding * 2 - nodeRadius * 2
-  
-  // Calculate spacing based on tree dimensions
-  const horizontalSpacing = Math.max(minHorizontalSpacing, availableWidth / Math.max(treeWidth, 1))
-  const verticalSpacing = Math.max(minVerticalSpacing, availableHeight / Math.max(treeDepth + 1, 1))
 
   // Calculate tree layout - note: d3 tree is horizontal by default
   // We swap x and y to make it vertical (top to bottom)
@@ -106,7 +93,6 @@ export function calculateTreeLayout(
   
   // Center the tree
   const scaledWidth = treeActualWidth * scale
-  const scaledHeight = treeActualHeight * scale
   const centerOffsetX = (width - scaledWidth) / 2
   const centerOffsetY = padding + nodeRadius
 

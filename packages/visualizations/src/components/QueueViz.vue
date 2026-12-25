@@ -317,7 +317,7 @@ function calculateQueueLayout(
     padding: number
   }
 ): QueueElement[] {
-  const { width, height, itemSize, padding } = options
+  const { height, itemSize, padding } = options
   
   const elements: QueueElement[] = []
   const centerY = height / 2
@@ -405,7 +405,6 @@ function render(): void {
   // Draw queue elements
   elements.forEach((element) => {
     const color = getElementColor(element.index)
-    const state = elementStates.value.get(element.index)
 
     // Draw element box (square)
     renderer!.setShape({
@@ -555,7 +554,7 @@ onUnmounted(() => {
 })
 
 // Watch for data changes
-watch(() => props.data, (newData) => {
+watch(() => props.data, () => {
   resetState()
   render()
 }, { deep: true })

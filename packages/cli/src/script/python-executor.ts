@@ -11,17 +11,12 @@
  */
 
 import { spawn } from 'node:child_process'
-import { writeFileSync, unlinkSync, mkdtempSync } from 'node:fs'
+import { writeFileSync, unlinkSync, mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import type { AnimationStep } from '@algoflow/animation'
 import {
-  type AnimationOutput,
-  type ScriptContext,
   type ScriptOptions,
   type ScriptResult,
-  type VizType,
-  createAlgoFlowAPI,
 } from './api'
 
 // ============================================
@@ -29,7 +24,6 @@ import {
 // ============================================
 
 const DEFAULT_TIMEOUT = 5000
-const DEFAULT_MEMORY_LIMIT = 128 // MB
 
 // Python 包装脚本
 const PYTHON_WRAPPER = `
@@ -477,12 +471,16 @@ export async function executePythonScript(
     if (scriptPath) {
       try {
         unlinkSync(scriptPath)
-      } catch {}
+      } catch {
+        // ignore cleanup errors
+      }
     }
     if (tempDir) {
       try {
-        unlinkSync(tempDir)
-      } catch {}
+        rmSync(tempDir, { recursive: true, force: true })
+      } catch {
+        // ignore cleanup errors
+      }
     }
   }
 }

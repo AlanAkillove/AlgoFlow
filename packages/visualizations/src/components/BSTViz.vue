@@ -485,7 +485,7 @@ onUnmounted(() => {
 })
 
 // Watch for data changes
-watch(() => props.data, (newData) => {
+watch(() => props.data, () => {
   resetState()
   render()
 }, { deep: true })

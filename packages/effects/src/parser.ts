@@ -24,7 +24,7 @@ function parseArgument(arg: string): Record<string, unknown> {
   }
   if (JSON_OBJECT_REGEX.test(trimmed)) {
     try {
-      const jsonStr = trimmed.replace(/(\w+)\s*:/g, '" \:')
+      const jsonStr = trimmed.replace(/(\w+)\s*:/g, '" :')
  return JSON.parse(jsonStr)
  } catch {
  return {}

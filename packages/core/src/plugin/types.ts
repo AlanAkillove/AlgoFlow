@@ -101,7 +101,7 @@ export interface AlgoFlowPlugin {
   /**
    * 注册 Composable 函数
    */
-  composables?: Record<string, Function>
+  composables?: Record<string, (...args: never[]) => unknown>
   
   /**
    * 注册 Markdown 扩展

@@ -356,11 +356,6 @@ function calculateHeapLayout(
   return nodes
 }
 
-// Get parent index
-function getParentIndex(index: number): number {
-  return Math.floor((index - 1) / 2)
-}
-
 // Get children indices
 function getChildrenIndices(index: number, length: number): [number | null, number | null] {
   const left = 2 * index + 1
@@ -533,7 +528,7 @@ onUnmounted(() => {
 })
 
 // Watch for data changes
-watch(() => props.data, (newData) => {
+watch(() => props.data, () => {
   resetState()
   render()
 }, { deep: true })

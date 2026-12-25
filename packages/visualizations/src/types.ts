@@ -8,6 +8,8 @@
 // 从 @algoflow/animation 重新导出动画类型
 // ============================================
 
+import type { AnimationStep } from '@algoflow/animation'
+
 export type { AnimationStep, ActionType, StepTarget } from '@algoflow/animation'
 
 // ============================================
