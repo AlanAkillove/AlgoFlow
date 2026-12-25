@@ -1,5 +1,8 @@
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import pc from 'picocolors'
 
 interface BuildOptions {
@@ -7,12 +10,16 @@ interface BuildOptions {
   base: string
 }
 
+const CLI_DIST_DIR = path.dirname(fileURLToPath(import.meta.url))
+
 /**
- * Build static HTML from a Markdown file.
+ * Build a static presentation bundle (HTML + assets + slide Markdown)
+ * from a Markdown file, reusing the AlgoFlow web app.
  */
 export function buildCommand(file: string, options: BuildOptions): void {
   const filePath = path.resolve(file)
   const outputDir = path.resolve(options.output || 'dist')
+  const base = options.base || './'
   
   // Check file exists
   if (!fs.existsSync(filePath)) {
@@ -20,158 +27,63 @@ export function buildCommand(file: string, options: BuildOptions): void {
     process.exit(1)
   }
   
+  // The app to bundle lives in the AlgoFlow repository that ships this CLI
+  const projectRoot = path.resolve(CLI_DIST_DIR, '..', '..', '..')
+  const viteBin = path.join(projectRoot, 'node_modules', 'vite', 'bin', 'vite.js')
+  if (!fs.existsSync(path.join(projectRoot, 'vite.config.ts')) || !fs.existsSync(viteBin)) {
+    console.error(pc.red(`Error: AlgoFlow project not found at ${projectRoot}`))
+    console.error(pc.dim('Run pnpm install in the AlgoFlow repository first.'))
+    process.exit(1)
+  }
+  
   console.log(pc.green(`\n📦 Building AlgoFlow presentation...\n`))
   console.log(pc.dim(`  Input:  ${filePath}`))
   console.log(pc.dim(`  Output: ${outputDir}`))
   
-  // Find project root
-  let projectRoot = path.dirname(filePath)
-  while (projectRoot !== path.dirname(projectRoot)) {
-    if (fs.existsSync(path.join(projectRoot, 'package.json'))) {
-      break
-    }
-    projectRoot = path.dirname(projectRoot)
-  }
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'algoflow-build-'))
   
-  // Read slide content
-  let slideContent: string
   try {
-    slideContent = fs.readFileSync(filePath, 'utf-8')
-  } catch (err) {
-    console.error(pc.red(`Error reading file: ${(err as Error).message}`))
-    process.exit(1)
-  }
-  
-  // Create output directory
-  if (!fs.existsSync(outputDir)) {
+    const result = spawnSync(
+      process.execPath,
+      [viteBin, 'build', '--outDir', tempDir, '--emptyOutDir', '--base', base],
+      {
+        cwd: projectRoot,
+        env: { ...process.env, ALGOFLOW_APP_BUILD: '1' },
+        encoding: 'utf-8',
+      }
+    )
+    
+    if (result.error || result.status !== 0) {
+      console.error(pc.red('\nError: Failed to build the static bundle'))
+      if (result.error) {
+        console.error(pc.red(result.error.message))
+      }
+      if (result.stderr) {
+        console.error(result.stderr.trim())
+      }
+      process.exit(1)
+    }
+    
+    // Copy the built app into the output directory
     fs.mkdirSync(outputDir, { recursive: true })
-  }
-  
-  // Copy slide file
-  const slideFileName = path.basename(filePath)
-  fs.copyFileSync(filePath, path.join(outputDir, slideFileName))
-  
-  // Generate index.html
-  const html = generateStaticHtml(slideFileName, slideContent, options.base)
-  fs.writeFileSync(path.join(outputDir, 'index.html'), html)
-  
-  // Copy assets from project
-  const assetsDir = path.join(projectRoot, 'public')
-  if (fs.existsSync(assetsDir)) {
-    copyDir(assetsDir, path.join(outputDir, 'public'))
-  }
-  
-  console.log(pc.green(`\n✅ Build complete!\n`))
-  console.log(pc.dim(`  Open ${path.join(outputDir, 'index.html')} in a browser to view.\n`))
-}
-
-/**
- * Generate static HTML.
- */
-function generateStaticHtml(slideFile: string, _slideContent: string, base: string): string {
-  return `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AlgoFlow Presentation</title>
-  <base href="${base}">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body, #app {
-      height: 100%;
-      width: 100%;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #0f172a;
-    }
-    .loading {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100%;
-      color: #94a3b8;
-      font-size: 18px;
-    }
-    .loading::after {
-      content: '';
-      width: 20px;
-      height: 20px;
-      margin-left: 12px;
-      border: 2px solid #3b82f6;
-      border-top-color: transparent;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-  </style>
-</head>
-<body>
-  <div id="app">
-    <div class="loading">Loading presentation...</div>
-  </div>
-  
-  <!-- Static build - loads slide from embedded data -->
-  <script type="module">
-    // In a real implementation, this would load the bundled app
-    // For now, we just redirect to the markdown file
-    const slidePath = './${slideFile}';
+    fs.cpSync(tempDir, outputDir, { recursive: true })
     
-    async function init() {
-      const response = await fetch(slidePath);
-      const markdown = await response.text();
-      
-      // Store for app to read
-      sessionStorage.setItem('algoflow-slide', markdown);
-      
-      // In production, this would be a bundled Vue app
-      document.getElementById('app').innerHTML = \`
-        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #e2e8f0; background: #0f172a; padding: 40px; text-align: center;">
-          <h1 style="font-size: 24px; margin-bottom: 16px;">📄 Static Build</h1>
-          <p style="color: #94a3b8; max-width: 500px;">
-            This is a static export. For full functionality, use the development server:
-          </p>
-          <code style="margin-top: 20px; padding: 12px 20px; background: #1e293b; border-radius: 8px; color: #3b82f6;">
-            algoflow dev ${slideFile}
-          </code>
-        </div>
-      \`;
-    }
+    // Copy the slide next to index.html
+    const slideFileName = path.basename(filePath)
+    fs.copyFileSync(filePath, path.join(outputDir, slideFileName))
     
-    init().catch(err => {
-      document.getElementById('app').innerHTML = \`
-        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #ef4444;">
-          <h1>⚠️ Error</h1>
-          <p style="margin-top: 12px; color: #64748b;">\${err.message}</p>
-        </div>
-      \`;
-    });
-  </script>
-</body>
-</html>`
-}
-
-/**
- * Copy directory recursively.
- */
-function copyDir(src: string, dest: string): void {
-  if (!fs.existsSync(dest)) {
-    fs.mkdirSync(dest, { recursive: true })
-  }
-  
-  const entries = fs.readdirSync(src, { withFileTypes: true })
-  
-  for (const entry of entries) {
-    const srcPath = path.join(src, entry.name)
-    const destPath = path.join(dest, entry.name)
+    // Point the bundled app at the bundled slide
+    const indexPath = path.join(outputDir, 'index.html')
+    const html = fs.readFileSync(indexPath, 'utf-8').replace(
+      '</head>',
+      `  <script>window.__ALGOFLOW_SLIDE__ = ${JSON.stringify(`./${slideFileName}`)}</script>\n  </head>`
+    )
+    fs.writeFileSync(indexPath, html)
     
-    if (entry.isDirectory()) {
-      copyDir(srcPath, destPath)
-    } else {
-      fs.copyFileSync(srcPath, destPath)
-    }
+    console.log(pc.green(`\n✅ Build complete!\n`))
+    console.log(pc.dim(`  Static files written to ${outputDir}`))
+    console.log(pc.dim('  Serve the directory with any static file server and open index.html.\n'))
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true })
   }
 }

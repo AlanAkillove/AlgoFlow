@@ -129,7 +129,8 @@ export function useApp() {
   const isExportMode = ref(false)
   if (typeof window !== 'undefined') {
     const urlParams = new URLSearchParams(window.location.search)
-    isExportMode.value = urlParams.get('export') === 'pdf'
+    const exportParam = urlParams.get('export')
+    isExportMode.value = exportParam === 'pdf' || exportParam === 'png'
   }
 
   // ========== Navigation Methods ==========
@@ -402,7 +403,9 @@ export function useApp() {
   async function loadSlides() {
     const urlParams = new URLSearchParams(window.location.search)
     const fileParam = urlParams.get('file')
-    const filePath = fileParam || '/slides/examples/sorting.md'
+    // Static builds inject the bundled slide path via window.__ALGOFLOW_SLIDE__
+    const staticSlide = (window as Window & { __ALGOFLOW_SLIDE__?: string }).__ALGOFLOW_SLIDE__
+    const filePath = fileParam || staticSlide || '/slides/examples/sorting.md'
 
     console.log('Loading slides from:', filePath)
 
