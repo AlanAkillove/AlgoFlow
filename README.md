@@ -47,18 +47,26 @@ AlgoFlow v2 synchronizes **identity-keyed algorithm traces**, **physics-interpol
 
 ---
 
-## Built-in ACM Algorithm Plates
+## Built-in 16 ACM Algorithm Plates
 
-| Plate | Algorithm | Synchronized Views | Complexity |
-| :---: | --- | --- | --- |
-| `01` | **Dijkstra's Shortest Path** | Weighted Graph + `dist[]` + Min-Heap PQ | `O((V + E) log V)` |
-| `02` | **Quick Sort (Lomuto)** | Bar Elevation + Recursion Call Stack | `O(n log n)` avg |
-| `03` | **Merge Sort** | Main Array + Auxiliary Buffer + Call Stack | `O(n log n)` |
-| `04` | **Monotonic Stack (Next Greater)** | Input Array + Answer Array + Stack | `O(n)` |
-| `05` | **Binary Search** | Sorted Cells + `l / mid / r` Invariants | `O(log n)` |
-| `06` | **BST Search & Insert** | Explicit Left/Right Slots + `∅` Markers | `O(h)` |
-| `07` | **Max-Heap Push & Sift-Up** | Binary Tree + Array `⌊(i-1)/2⌋` | `O(log n)` |
-| `08` | **0/1 Knapsack (2D DP)** | 2D Matrix + Bellman Arrows + Traceback | `O(n · W)` |
+| Plate | Category | Algorithm | Synchronized Views | Complexity |
+| :---: | --- | --- | --- | --- |
+| `01` | Graphs | **Dijkstra's Shortest Path** | Weighted Graph + `dist[]` + Min-Heap PQ | `O((V + E) log V)` |
+| `02` | Graphs | **BFS Level-Order Shortest Path** | Unweighted Graph + FIFO Queue + `dist[]` | `O(V + E)` |
+| `03` | Graphs | **Topological Sort (Kahn's)** | DAG + `indeg[]` + Zero-Indegree Queue | `O(V + E)` |
+| `04` | Graphs | **Kruskal's MST (Union-Find)** | Weighted Graph + DSU `parent[]` | `O(E log E)` |
+| `05` | Sorting | **Quick Sort (Lomuto)** | Bar Elevation + Recursion Call Stack | `O(n log n)` avg |
+| `06` | Sorting | **Merge Sort** | Main Array + Auxiliary Buffer + Call Stack | `O(n log n)` |
+| `07` | Sorting | **Heap Sort (In-Place)** | Bar Elevation + Active Max-Heap Tree | `O(n log n)` |
+| `08` | Linear | **Monotonic Stack (Next Greater)** | Input Array + Answer Array + Stack | `O(n)` |
+| `09` | Linear | **Sliding Window (Sum ≤ K)** | Cells + `L / R` Pointers + Window Bracket | `O(n)` |
+| `10` | Linear | **Binary Search** | Sorted Cells + `l / mid / r` Invariants | `O(log n)` |
+| `11` | Strings | **KMP String Matching (`π[]`)** | Text `T[]` + Pattern `P[]` + Prefix Table `π[]` | `O(n + m)` |
+| `12` | Trees | **BST Search & Insert** | Explicit Left/Right Slots + `∅` Markers | `O(h)` |
+| `13` | Trees | **Max-Heap Push & Sift-Up** | Binary Tree + Array `⌊(i-1)/2⌋` | `O(log n)` |
+| `14` | Trees | **Segment Tree (Range Sum Query)** | Interval Tree `[l..r]` + Base Array + Call Stack | `O(log n)` |
+| `15` | DP | **0/1 Knapsack (2D DP)** | 2D Matrix + Bellman Arrows + Traceback | `O(n · W)` |
+| `16` | DP | **Longest Common Subsequence (LCS)** | 2D Character Matrix + Match Arrows + Traceback | `O(n · m)` |
 
 ---
 

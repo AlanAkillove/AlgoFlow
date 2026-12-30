@@ -5,16 +5,32 @@ import {
   TRACE_V2_SCHEMA,
   TracePlayer,
   createTracer,
+  bfsAlgorithm,
   dijkstraAlgorithm,
   getAlgorithmById,
+  heapSortAlgorithm,
+  kmpAlgorithm,
   knapsack01Algorithm,
+  kruskalAlgorithm,
+  lcsAlgorithm,
   quickSortAlgorithm,
   resolveActiveLines,
   resolveText,
+  runBFS,
   runDijkstra,
+  runHeapSort,
+  runKMP,
   runKnapsack01,
+  runKruskal,
+  runLCS,
   runMonotonicStack,
   runQuickSort,
+  runSegmentTree,
+  runSlidingWindow,
+  runTopoSort,
+  segmentTreeAlgorithm,
+  slidingWindowAlgorithm,
+  topoSortAlgorithm,
   validateTraceDocument,
   type ArrayViewState,
   type MatrixViewState,
@@ -58,16 +74,24 @@ class FakeScheduler implements TimerScheduler {
 }
 
 describe('@algoflow/core — Trace IR v2 Schema & All Built-in Runners', () => {
-  it('registers all 8 flagship algorithms with C++ first and Python second', () => {
+  it('registers all 16 flagship algorithms with C++ first and Python second', () => {
     expect(BUILTIN_ALGORITHMS.map((a) => a.meta.id)).toEqual([
       'dijkstra',
+      'bfs-shortest-path',
+      'topo-sort',
+      'kruskal-mst',
       'quick-sort',
       'merge-sort',
+      'heap-sort',
       'monotonic-stack',
+      'sliding-window',
       'binary-search',
+      'kmp-matching',
       'bst-insert',
       'binary-heap',
+      'segment-tree',
       'knapsack-01',
+      'lcs-dp',
     ])
 
     for (const algo of BUILTIN_ALGORITHMS) {
@@ -187,6 +211,48 @@ describe('Algorithmic Correctness & Object Constancy Oracles', () => {
     const trapMat = trapDoc.frames[trapDoc.frames.length - 1].views[0] as MatrixViewState
     // Greedy picks X(w=4, v=28), optimal DP picks Y(3,18)+Z(3,18)=36
     expect(trapMat.cells[3][6].value).toBe(36)
+  })
+
+  it('verifies correctness of the 8 newly added ACM algorithm plates', () => {
+    // BFS hop distances S:0, A:1, B:1, C:2, D:2, E:2, T:3
+    const bfsDoc = runBFS(bfsAlgorithm.presets[0].input)
+    const bfsDist = bfsDoc.frames[bfsDoc.frames.length - 1].views.find((v) => v.id === 'dist') as ArrayViewState
+    expect(bfsDist.items.map((it) => it.value)).toEqual([0, 1, 1, 2, 2, 2, 3])
+
+    // Topological sort emits all 6 DAG nodes with no cycle
+    const topoDoc = runTopoSort(topoSortAlgorithm.presets[0].input)
+    expect(topoDoc.frames[topoDoc.frames.length - 1].callout.badge).toBe('VALID ORDER')
+    expect(topoDoc.frames[topoDoc.frames.length - 1].metrics?.emitted).toBe(6)
+
+    // Kruskal MST picks 5 edges with optimal total weight 1 + 2 + 3 + 3 + 5 = 14
+    const kruskalDoc = runKruskal(kruskalAlgorithm.presets[0].input)
+    const kruskalLast = kruskalDoc.frames[kruskalDoc.frames.length - 1]
+    expect(kruskalLast.metrics?.edgesPicked).toBe(5)
+    expect(kruskalLast.metrics?.mstWeight).toBe(14)
+
+    // HeapSort sorts accurately
+    const hsDoc = runHeapSort(heapSortAlgorithm.presets[0].input)
+    const hsView = hsDoc.frames[hsDoc.frames.length - 1].views[0] as ArrayViewState
+    expect(hsView.items.map((it) => it.value)).toEqual([12, 19, 27, 31, 48, 54, 65])
+
+    // Sliding window max length with sum <= 10 on [3,1,2,7,4,2,1,1] is 4 ([4,2,1,1])
+    const swDoc = runSlidingWindow(slidingWindowAlgorithm.presets[0].input)
+    expect(swDoc.frames[swDoc.frames.length - 1].variables?.find((v) => v.name === 'best')?.value).toBe('4')
+
+    // KMP finds exact match index [5] and overlapping [0, 2, 6, 8]
+    const kmp1 = runKMP(kmpAlgorithm.presets[0].input)
+    expect(kmp1.frames[kmp1.frames.length - 1].metrics?.matches).toBe(1)
+    const kmp2 = runKMP(kmpAlgorithm.presets[1].input)
+    expect(kmp2.frames[kmp2.frames.length - 1].metrics?.matches).toBe(4)
+
+    // Segment tree query([1..4]) on [5,8,6,3,2,7] = 8+6+3+2 = 19
+    const stDoc = runSegmentTree(segmentTreeAlgorithm.presets[0].input)
+    expect(stDoc.frames[stDoc.frames.length - 1].variables?.find((v) => v.name === 'sum')?.value).toBe('19')
+
+    // LCS("ACDBE", "ABCDE") = "ACDE" (length 4)
+    const lcsDoc = runLCS(lcsAlgorithm.presets[0].input)
+    const lcsMat = lcsDoc.frames[lcsDoc.frames.length - 1].views[0] as MatrixViewState
+    expect(lcsMat.cells[5][5].value).toBe(4)
   })
 })
 

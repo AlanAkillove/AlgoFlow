@@ -29,6 +29,7 @@ const activePresetIndex = ref<number>(0)
 const customInput = ref<unknown>(initialAlgo.presets[0].input)
 const showInputEditor = ref<boolean>(false)
 const copiedEmbed = ref<boolean>(false)
+const catalogQuery = ref<string>('')
 
 const studioRootRef = ref<HTMLElement | null>(null)
 const embedRef = ref<InstanceType<typeof AlgoEmbed> | null>(null)
@@ -126,19 +127,32 @@ const CATEGORY_META: Record<
 > = {
   graph: { en: 'Graphs', zh: '图论算法', icon: 'cat-graph' },
   sorting: { en: 'Sorting', zh: '排序算法', icon: 'cat-sorting' },
-  linear: { en: 'Linear & Search', zh: '线性与二分', icon: 'cat-linear' },
-  tree: { en: 'Trees & Heaps', zh: '树与堆结构', icon: 'cat-tree' },
+  linear: { en: 'Linear & Strings', zh: '线性与字符串', icon: 'cat-linear' },
+  tree: { en: 'Trees & Structures', zh: '树与高级结构', icon: 'cat-tree' },
   dp: { en: 'Dynamic Programming', zh: '动态规划', icon: 'cat-dp' },
   custom: { en: 'Custom', zh: '自定义', icon: 'code' },
 }
 
-const groupedCatalog = computed(() =>
-  CATEGORY_ORDER.map((cat) => ({
+const groupedCatalog = computed(() => {
+  const q = catalogQuery.value.trim().toLowerCase()
+  return CATEGORY_ORDER.map((cat) => ({
     category: cat,
     meta: CATEGORY_META[cat],
-    items: BUILTIN_ALGORITHMS.filter((a) => a.meta.category === cat),
+    items: BUILTIN_ALGORITHMS.filter((a) => {
+      if (a.meta.category !== cat) return false
+      if (!q) return true
+      const hay = [
+        a.meta.id,
+        resolveText(a.meta.title, 'en'),
+        resolveText(a.meta.title, 'zh'),
+        ...a.meta.tags,
+      ]
+        .join(' ')
+        .toLowerCase()
+      return hay.includes(q)
+    }),
   })).filter((g) => g.items.length > 0)
-)
+})
 
 watch(
   theme,
@@ -255,7 +269,17 @@ watch(
       <aside class="af-catalog" aria-label="Algorithm catalog">
         <div class="af-catalog-header">
           <span>{{ locale === 'zh' ? '算法图版目录' : 'PLATE INDEX' }}</span>
-          <span class="af-tabular">08 PLATES</span>
+          <span class="af-tabular">{{ String(BUILTIN_ALGORITHMS.length).padStart(2, '0') }} PLATES</span>
+        </div>
+
+        <div class="af-catalog-search">
+          <input
+            v-model="catalogQuery"
+            type="search"
+            class="af-search-input"
+            :placeholder="locale === 'zh' ? '筛选算法 / 标签...' : 'Filter plates or tags...'"
+            :aria-label="locale === 'zh' ? '筛选算法' : 'Filter algorithm plates'"
+          />
         </div>
 
         <div class="af-catalog-groups">
@@ -487,6 +511,30 @@ body {
   border-right: 1px solid var(--af-border);
   display: flex;
   flex-direction: column;
+  max-height: calc(100vh - 54px);
+  position: sticky;
+  top: 0;
+}
+
+.af-catalog-search {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--af-border-subtle);
+}
+
+.af-search-input {
+  width: 100%;
+  font-family: var(--af-font-mono);
+  font-size: 11px;
+  padding: 5px 8px;
+  border: 1px solid var(--af-border-subtle);
+  border-radius: var(--af-radius);
+  background: var(--af-surface-2);
+  color: var(--af-ink);
+}
+
+.af-search-input:focus {
+  outline: 1.5px solid var(--af-active);
+  border-color: var(--af-active);
 }
 
 .af-catalog-header {
