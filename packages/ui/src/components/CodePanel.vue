@@ -170,20 +170,24 @@ function selectLanguage(lang: CodeLanguage) {
   background: var(--af-surface);
   border-bottom: 1px solid var(--af-border);
   min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 .af-code-header {
-  padding: 9px 14px;
+  padding: 7px 12px;
   border-bottom: 1px solid var(--af-border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .af-lang-tabs {
   display: inline-flex;
-  gap: 3px;
+  gap: 2px;
   background: var(--af-bg-well);
   padding: 2px;
   border: 1px solid var(--af-border-subtle);
@@ -195,9 +199,9 @@ function selectLanguage(lang: CodeLanguage) {
   background: transparent;
   color: var(--af-muted);
   font-family: var(--af-font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 3px 9px;
+  padding: 3px 8px;
   border-radius: var(--af-radius-sm);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -215,26 +219,33 @@ function selectLanguage(lang: CodeLanguage) {
 
 .af-complexity {
   font-family: var(--af-font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--af-muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .af-code-body {
   background: var(--af-code-bg);
-  padding: 10px 0;
+  padding: 8px 0;
   font-family: var(--af-font-mono);
-  font-size: 12px;
-  line-height: 1.68;
-  overflow-x: auto;
+  font-size: clamp(10.5px, 0.78vw, 12px);
+  line-height: 1.5;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
 }
 
 .af-code-line {
   display: flex;
   align-items: baseline;
-  padding: 0 14px 0 10px;
+  padding: 0 10px 0 8px;
   border-left: 3px solid transparent;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   transition: background-color 0.15s ease;
 }
 
@@ -244,15 +255,17 @@ function selectLanguage(lang: CodeLanguage) {
 }
 
 .af-ln {
-  width: 24px;
+  width: 22px;
   color: var(--af-muted);
   opacity: 0.6;
   user-select: none;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .af-code-text {
   color: var(--af-ink);
+  min-width: 0;
+  flex: 1;
 }
 </style>

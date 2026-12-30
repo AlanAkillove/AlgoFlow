@@ -51,21 +51,21 @@ function formatMetricName(key: string): string {
       </div>
     </div>
 
-    <!-- Recursion Call Stack (QuickSort / DFS) -->
+    <!-- Compact Inline Call Stack Breadcrumb (QuickSort / MergeSort / SegmentTree) -->
     <div v-if="frame.callStack && frame.callStack.length > 0" class="af-sec">
       <div class="af-sec-label">
         {{ locale === 'zh' ? '递归调用栈' : 'Call Stack' }}
       </div>
-      <div class="af-call-list">
-        <div
-          v-for="(cf, idx) in frame.callStack"
-          :key="`${cf.fn}-${idx}`"
-          class="af-call-row"
-          :class="{ top: idx === frame.callStack.length - 1 }"
-          :style="{ paddingLeft: `${10 + cf.depth * 10}px` }"
-        >
-          <span class="af-call-fn">{{ cf.fn }}</span>({{ cf.args }})
-        </div>
+      <div class="af-call-trail">
+        <template v-for="(cf, idx) in frame.callStack" :key="`${cf.fn}-${idx}`">
+          <span v-if="idx > 0" class="af-call-sep">›</span>
+          <span
+            class="af-call-pill"
+            :class="{ top: idx === frame.callStack.length - 1 }"
+          >
+            <span class="af-call-fn">{{ cf.fn }}</span>({{ cf.args }})
+          </span>
+        </template>
       </div>
     </div>
 
@@ -80,35 +80,36 @@ function formatMetricName(key: string): string {
 
 <style scoped>
 .af-inspector {
-  padding: 13px 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   background: var(--af-surface);
-  flex: 1;
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
 .af-sec-label {
   font-family: var(--af-font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--af-muted);
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .af-var-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 6px;
 }
 
 .af-var-cell {
   background: var(--af-surface-2);
   border: 1px solid var(--af-border-subtle);
   border-radius: var(--af-radius);
-  padding: 6px 8px;
+  padding: 5px 7px;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -122,7 +123,7 @@ function formatMetricName(key: string): string {
 
 .af-var-k {
   font-family: var(--af-font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--af-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -131,7 +132,7 @@ function formatMetricName(key: string): string {
 
 .af-var-v {
   font-family: var(--af-font-mono);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--af-ink);
   white-space: nowrap;
@@ -139,23 +140,30 @@ function formatMetricName(key: string): string {
   text-overflow: ellipsis;
 }
 
-.af-call-list {
+.af-call-trail {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
 }
 
-.af-call-row {
+.af-call-sep {
   font-family: var(--af-font-mono);
   font-size: 11px;
+  color: var(--af-muted);
+}
+
+.af-call-pill {
+  font-family: var(--af-font-mono);
+  font-size: 10.5px;
   color: var(--af-muted);
   background: var(--af-surface-2);
   border: 1px solid var(--af-border-subtle);
   border-radius: var(--af-radius);
-  padding: 4px 8px;
+  padding: 2px 6px;
 }
 
-.af-call-row.top {
+.af-call-pill.top {
   color: var(--af-ink);
   border-color: var(--af-active);
   background: var(--af-active-soft);
@@ -168,14 +176,14 @@ function formatMetricName(key: string): string {
 .af-metrics {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  padding-top: 8px;
+  gap: 10px;
+  padding-top: 6px;
   border-top: 1px dashed var(--af-border-subtle);
 }
 
 .af-metric-chip {
   font-family: var(--af-font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--af-muted);
 }
 

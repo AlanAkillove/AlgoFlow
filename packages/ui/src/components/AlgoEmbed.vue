@@ -163,6 +163,9 @@ defineExpose({
 .af-embed {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
   border: 1px solid var(--af-border);
   border-radius: var(--af-radius);
   overflow: hidden;
@@ -170,9 +173,10 @@ defineExpose({
 }
 
 .af-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
-  min-height: 490px;
+  grid-template-columns: minmax(0, 1.48fr) minmax(290px, 1fr);
 }
 
 .af-workspace.af-workspace-solo {
@@ -185,15 +189,22 @@ defineExpose({
   flex-direction: column;
   background: var(--af-surface);
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
+  .af-embed {
+    height: auto;
+    overflow: visible;
+  }
   .af-workspace {
     grid-template-columns: 1fr;
   }
   .af-rail {
     border-left: none;
     border-top: 1px solid var(--af-border);
+    overflow: visible;
   }
 }
 </style>

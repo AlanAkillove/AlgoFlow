@@ -31,8 +31,7 @@ const ARROW_TONES: SemanticTone[] = ['default', 'active', 'compare', 'mutate', '
 <template>
   <svg
     :viewBox="`0 0 ${width} ${height}`"
-    width="100%"
-    :height="height"
+    preserveAspectRatio="xMidYMid meet"
     class="af-svg-stage"
     role="img"
     aria-label="Graph visualization"
@@ -199,6 +198,9 @@ const ARROW_TONES: SemanticTone[] = ['default', 'active', 'compare', 'mutate', '
 <style scoped>
 .af-svg-stage {
   display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
   user-select: none;
 }
 </style>

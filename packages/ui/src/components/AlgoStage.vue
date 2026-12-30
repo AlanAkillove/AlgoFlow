@@ -89,40 +89,42 @@ defineExpose({ getSvgElements })
         <span class="af-plate-meta af-tabular">{{ viewMetaTag(primaryView) }}</span>
       </div>
 
-      <ArrayRenderer
-        v-if="primaryView.kind === 'array'"
-        :view="primaryView"
-        :motion="frame.motion"
-        :instant="instant"
-        :width="640"
-        :height="secondaryViews.length > 0 ? 148 : 268"
-      />
-      <GraphRenderer
-        v-else-if="primaryView.kind === 'graph'"
-        :view="primaryView"
-        :width="640"
-        :height="242"
-      />
-      <TreeRenderer
-        v-else-if="primaryView.kind === 'tree' || primaryView.kind === 'bst' || primaryView.kind === 'heap'"
-        :view="primaryView"
-        :motion="frame.motion"
-        :instant="instant"
-        :width="640"
-        :height="268"
-      />
-      <MatrixRenderer
-        v-else-if="primaryView.kind === 'matrix'"
-        :view="primaryView"
-        :width="640"
-        :height="320"
-      />
-      <LinearRenderer
-        v-else-if="primaryView.kind === 'stack' || primaryView.kind === 'queue' || primaryView.kind === 'priority-queue'"
-        :view="primaryView"
-        :width="640"
-        :height="136"
-      />
+      <div class="af-plate-canvas">
+        <ArrayRenderer
+          v-if="primaryView.kind === 'array'"
+          :view="primaryView"
+          :motion="frame.motion"
+          :instant="instant"
+          :width="640"
+          :height="secondaryViews.length > 0 ? 156 : 268"
+        />
+        <GraphRenderer
+          v-else-if="primaryView.kind === 'graph'"
+          :view="primaryView"
+          :width="640"
+          :height="242"
+        />
+        <TreeRenderer
+          v-else-if="primaryView.kind === 'tree' || primaryView.kind === 'bst' || primaryView.kind === 'heap'"
+          :view="primaryView"
+          :motion="frame.motion"
+          :instant="instant"
+          :width="640"
+          :height="268"
+        />
+        <MatrixRenderer
+          v-else-if="primaryView.kind === 'matrix'"
+          :view="primaryView"
+          :width="640"
+          :height="320"
+        />
+        <LinearRenderer
+          v-else-if="primaryView.kind === 'stack' || primaryView.kind === 'queue' || primaryView.kind === 'priority-queue'"
+          :view="primaryView"
+          :width="640"
+          :height="136"
+        />
+      </div>
     </div>
 
     <!-- Secondary Linked Multi-Views -->
@@ -131,7 +133,7 @@ defineExpose({ getSvgElements })
       class="af-sub-grid"
       :class="{ 'af-sub-single': secondaryViews.length === 1 }"
     >
-      <div v-for="view in secondaryViews" :key="view.id" class="af-plate">
+      <div v-for="view in secondaryViews" :key="view.id" class="af-plate af-plate-sub">
         <div class="af-plate-head">
           <span class="af-plate-title">
             <span class="af-dot af-dot-aux" />
@@ -140,40 +142,42 @@ defineExpose({ getSvgElements })
           <span class="af-plate-meta af-tabular">{{ viewMetaTag(view) }}</span>
         </div>
 
-        <ArrayRenderer
-          v-if="view.kind === 'array'"
-          :view="view"
-          :motion="frame.motion"
-          :instant="instant"
-          :width="360"
-          :height="128"
-        />
-        <LinearRenderer
-          v-else-if="view.kind === 'stack' || view.kind === 'queue' || view.kind === 'priority-queue'"
-          :view="view"
-          :width="360"
-          :height="128"
-        />
-        <TreeRenderer
-          v-else-if="view.kind === 'tree' || view.kind === 'bst' || view.kind === 'heap'"
-          :view="view"
-          :motion="frame.motion"
-          :instant="instant"
-          :width="360"
-          :height="170"
-        />
-        <GraphRenderer
-          v-else-if="view.kind === 'graph'"
-          :view="view"
-          :width="360"
-          :height="170"
-        />
-        <MatrixRenderer
-          v-else-if="view.kind === 'matrix'"
-          :view="view"
-          :width="360"
-          :height="190"
-        />
+        <div class="af-plate-canvas">
+          <ArrayRenderer
+            v-if="view.kind === 'array'"
+            :view="view"
+            :motion="frame.motion"
+            :instant="instant"
+            :width="360"
+            :height="128"
+          />
+          <LinearRenderer
+            v-else-if="view.kind === 'stack' || view.kind === 'queue' || view.kind === 'priority-queue'"
+            :view="view"
+            :width="360"
+            :height="128"
+          />
+          <TreeRenderer
+            v-else-if="view.kind === 'tree' || view.kind === 'bst' || view.kind === 'heap'"
+            :view="view"
+            :motion="frame.motion"
+            :instant="instant"
+            :width="360"
+            :height="170"
+          />
+          <GraphRenderer
+            v-else-if="view.kind === 'graph'"
+            :view="view"
+            :width="360"
+            :height="170"
+          />
+          <MatrixRenderer
+            v-else-if="view.kind === 'matrix'"
+            :view="view"
+            :width="360"
+            :height="190"
+          />
+        </div>
       </div>
     </div>
 
@@ -207,9 +211,12 @@ defineExpose({ getSvgElements })
 .af-stage {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px;
+  gap: 10px;
+  padding: 12px 14px;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .af-callout {
@@ -217,18 +224,19 @@ defineExpose({ getSvgElements })
   border: 1px solid var(--af-border);
   border-left-width: 3px;
   border-radius: var(--af-radius);
-  padding: 9px 12px;
+  padding: 7px 11px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .af-callout-main {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: clamp(12px, 0.9vw, 13px);
   font-weight: 500;
   color: var(--af-ink);
   min-width: 0;
@@ -246,12 +254,12 @@ defineExpose({ getSvgElements })
 }
 
 .af-callout-text {
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .af-fig-tag {
   font-family: var(--af-font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--af-muted);
   white-space: nowrap;
   flex-shrink: 0;
@@ -261,26 +269,49 @@ defineExpose({ getSvgElements })
   background: var(--af-surface);
   border: 1px solid var(--af-border);
   border-radius: var(--af-radius);
-  padding: 10px 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.af-plate-primary {
+  flex: 1.55 1 0;
+}
+
+.af-plate-sub {
+  height: 100%;
+}
+
+.af-plate-canvas {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 .af-plate-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  flex-shrink: 0;
 }
 
 .af-plate-title {
   font-family: var(--af-font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--af-muted);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 
 .af-dot {
@@ -301,9 +332,11 @@ defineExpose({ getSvgElements })
 }
 
 .af-sub-grid {
+  flex: 0.92 1 0;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
 .af-sub-grid.af-sub-single {
@@ -313,12 +346,12 @@ defineExpose({ getSvgElements })
 .af-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px;
   align-items: center;
   font-family: var(--af-font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--af-muted);
-  padding-top: 2px;
+  flex-shrink: 0;
 }
 
 .af-legend-item {
@@ -331,6 +364,25 @@ defineExpose({ getSvgElements })
   width: 9px;
   height: 9px;
   border-radius: 1px;
+}
+
+@media (max-width: 1024px) {
+  .af-stage {
+    height: auto;
+    overflow: visible;
+  }
+  .af-plate-primary {
+    flex: none;
+  }
+  .af-plate-primary .af-plate-canvas {
+    min-height: 220px;
+  }
+  .af-sub-grid {
+    flex: none;
+  }
+  .af-plate-sub .af-plate-canvas {
+    min-height: 120px;
+  }
 }
 
 @media (max-width: 720px) {

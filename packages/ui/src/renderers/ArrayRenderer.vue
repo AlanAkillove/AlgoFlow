@@ -137,8 +137,7 @@ const swapArcTrail = computed(() => {
 <template>
   <svg
     :viewBox="`0 0 ${width} ${height}`"
-    width="100%"
-    :height="height"
+    preserveAspectRatio="xMidYMid meet"
     class="af-svg-stage"
     role="img"
     aria-label="Array visualization"
@@ -355,6 +354,9 @@ const swapArcTrail = computed(() => {
 <style scoped>
 .af-svg-stage {
   display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
   user-select: none;
 }
 </style>

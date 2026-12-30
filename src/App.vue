@@ -30,6 +30,7 @@ const customInput = ref<unknown>(initialAlgo.presets[0].input)
 const showInputEditor = ref<boolean>(false)
 const copiedEmbed = ref<boolean>(false)
 const catalogQuery = ref<string>('')
+const showCatalog = ref<boolean>(true)
 
 const studioRootRef = ref<HTMLElement | null>(null)
 const embedRef = ref<InstanceType<typeof AlgoEmbed> | null>(null)
@@ -184,6 +185,16 @@ watch(
     <!-- Top Editorial Bar -->
     <header class="af-topbar">
       <div class="af-topbar-left">
+        <button
+          type="button"
+          class="af-btn af-btn-icon"
+          :class="{ active: showCatalog }"
+          :title="locale === 'zh' ? '折叠/展开算法目录' : 'Toggle plate index'"
+          @click="showCatalog = !showCatalog"
+        >
+          <AlgoIcons name="cat-dp" :size="14" />
+        </button>
+
         <div class="af-brand">
           <BrandMark :size="28" />
           <div class="af-brand-text">
@@ -265,8 +276,8 @@ watch(
     />
 
     <!-- Body: Monograph Plate Index + Active Interactive Plate -->
-    <div class="af-studio-body">
-      <aside class="af-catalog" aria-label="Algorithm catalog">
+    <div class="af-studio-body" :class="{ 'af-catalog-hidden': !showCatalog }">
+      <aside v-if="showCatalog" class="af-catalog" aria-label="Algorithm catalog">
         <div class="af-catalog-header">
           <span>{{ locale === 'zh' ? '算法图版目录' : 'PLATE INDEX' }}</span>
           <span class="af-tabular">{{ String(BUILTIN_ALGORITHMS.length).padStart(2, '0') }} PLATES</span>
@@ -363,39 +374,47 @@ body {
 
 <style scoped>
 .af-embed-host {
-  min-height: 100vh;
-  padding: 12px;
+  height: 100dvh;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
 }
 
 .af-studio-shell {
-  min-height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 /* Topbar */
 .af-topbar {
-  min-height: 54px;
-  padding: 8px 18px;
+  min-height: 46px;
+  padding: 6px 14px;
   background: var(--af-surface);
   border-bottom: 1px solid var(--af-border);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .af-topbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+}
+
+.af-btn-icon {
+  padding: 5px 7px;
 }
 
 .af-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .af-brand-text {
@@ -406,7 +425,7 @@ body {
 
 .af-brand-name {
   font-family: var(--af-font-display);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 400;
   letter-spacing: 0.01em;
   color: var(--af-ink);
@@ -414,7 +433,7 @@ body {
 
 .af-brand-edition {
   font-family: var(--af-font-mono);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: var(--af-muted);
@@ -422,15 +441,15 @@ body {
 
 .af-divider {
   width: 1px;
-  height: 24px;
+  height: 22px;
   background: var(--af-border-subtle);
 }
 
 .af-active-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
+  gap: 7px;
+  font-size: 13px;
   color: var(--af-ink);
 }
 
@@ -450,13 +469,13 @@ body {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 6px;
 }
 
 .af-select {
   font-family: var(--af-font-mono);
-  font-size: 11.5px;
-  padding: 5px 10px;
+  font-size: 11px;
+  padding: 4px 8px;
   border-radius: var(--af-radius);
   border: 1px solid var(--af-border);
   background: var(--af-surface-2);
@@ -466,9 +485,9 @@ body {
 
 .af-btn {
   font-family: var(--af-font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 5px 10px;
+  padding: 4px 9px;
   border-radius: var(--af-radius);
   border: 1px solid var(--af-border);
   background: var(--af-surface-2);
@@ -498,12 +517,16 @@ body {
   opacity: 0.92;
 }
 
-/* Main Body Grid */
+/* Main Body Grid — Full-Viewport Flex-Grid */
 .af-studio-body {
   flex: 1;
-  display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
   min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(192px, 15.5vw, 226px) minmax(0, 1fr);
+}
+
+.af-studio-body.af-catalog-hidden {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .af-catalog {
@@ -511,21 +534,21 @@ body {
   border-right: 1px solid var(--af-border);
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 54px);
-  position: sticky;
-  top: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .af-catalog-search {
-  padding: 8px 10px;
+  padding: 7px 9px;
   border-bottom: 1px solid var(--af-border-subtle);
+  flex-shrink: 0;
 }
 
 .af-search-input {
   width: 100%;
   font-family: var(--af-font-mono);
   font-size: 11px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border: 1px solid var(--af-border-subtle);
   border-radius: var(--af-radius);
   background: var(--af-surface-2);
@@ -538,39 +561,42 @@ body {
 }
 
 .af-catalog-header {
-  padding: 11px 14px;
+  padding: 9px 12px;
   border-bottom: 1px solid var(--af-border-subtle);
   display: flex;
   justify-content: space-between;
   font-family: var(--af-font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--af-muted);
+  flex-shrink: 0;
 }
 
 .af-catalog-groups {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 10px;
+  scrollbar-width: thin;
+  padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .af-cat-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .af-cat-title {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 6px;
+  padding: 2px 5px;
   font-family: var(--af-font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -580,7 +606,7 @@ body {
 .af-cat-item {
   width: 100%;
   text-align: left;
-  padding: 7px 9px;
+  padding: 5px 8px;
   border-radius: var(--af-radius);
   border: 1px solid transparent;
   background: transparent;
@@ -588,7 +614,7 @@ body {
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
@@ -603,7 +629,7 @@ body {
 }
 
 .af-cat-name {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--af-ink);
 }
@@ -614,21 +640,22 @@ body {
 
 .af-cat-item-sub {
   font-family: var(--af-font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--af-muted);
 }
 
 .af-catalog-foot {
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-top: 1px solid var(--af-border-subtle);
   background: var(--af-surface-2);
+  flex-shrink: 0;
 }
 
 .af-foot-keys {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   font-family: var(--af-font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--af-muted);
 }
 
@@ -645,66 +672,84 @@ body {
 
 /* Main Content Pane */
 .af-main-pane {
-  padding: 14px 18px 20px;
+  padding: 10px 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: var(--af-bg);
 }
 
 .af-plate-banner {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-bottom: 6px;
+  padding-bottom: 4px;
   border-bottom: 1px solid var(--af-border-subtle);
+  flex-shrink: 0;
 }
 
 .af-plate-banner-left {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  overflow: hidden;
 }
 
 .af-plate-num {
   font-family: var(--af-font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--af-active);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .af-plate-summary {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--af-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .af-input-summary {
   font-family: var(--af-font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--af-muted);
   background: var(--af-surface);
   border: 1px solid var(--af-border-subtle);
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: var(--af-radius);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1024px) {
+  .af-studio-shell,
+  .af-embed-host {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
   .af-studio-body {
     grid-template-columns: 1fr;
   }
   .af-catalog {
     border-right: none;
     border-bottom: 1px solid var(--af-border);
+    max-height: 240px;
   }
-  .af-catalog-groups {
-    flex-direction: row;
-    flex-wrap: wrap;
+  .af-main-pane {
+    overflow: visible;
+  }
+  .af-plate-summary {
+    white-space: normal;
   }
 }
 </style>

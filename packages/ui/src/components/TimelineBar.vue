@@ -120,13 +120,14 @@ function cycleSpeed() {
 
 <style scoped>
 .af-timeline {
-  height: 58px;
-  padding: 0 18px;
+  height: 50px;
+  flex-shrink: 0;
+  padding: 0 14px;
   background: var(--af-surface);
   border-top: 1px solid var(--af-border);
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .af-transport-btns {
