@@ -1,42 +1,37 @@
 /**
- * @algoflow/core
- * 
- * Core module for AlgoFlow - handles Markdown parsing and theming.
+ * @algoflow/core — Pure TypeScript Engine for AlgoFlow v2
+ *
+ * Exports:
+ * - Trace IR v2 types, JSON Schema Draft-07, structural/semantic validator & helpers
+ * - Tracked* zero-double-bookkeeping Tracer SDK
+ * - TracePlayer deterministic playback state machine
+ * - Built-in ACM flagship algorithm runners
  */
 
-// Parser exports
-export { parseMarkdown, parseSlide } from './parser/index'
-export { componentTagPlugin, componentTagWithContentPlugin } from './parser/component-tag'
-export type { ParsedSlide, ParseOptions } from './parser/types';
-
-// Directive exports
+export * from './ir/types'
+export { TRACE_V2_SCHEMA } from './ir/schema'
 export {
-  parseDirectives,
-  getAnimationConfig,
-  getTransitionConfig,
-  layoutToStyles,
-  ANIMATION_PRESETS,
-  TRANSITION_PRESETS,
-} from './parser/directives'
-export type {
-  LayoutConfig,
-  AnimationConfig,
-  TransitionConfig,
-  SlideDirectives,
-} from './parser/directives'
+  validateTraceDocument,
+  resolveText,
+  resolveActiveLines,
+  type ValidationIssue,
+  type ValidationResult,
+} from './ir/validate'
 
-// Theme exports
-// Theme exports (re-exporting for tsup)
-export { applyTheme, createTheme, lightTheme, darkTheme, sepiaTheme } from './theme/index';
-export type { Theme, ThemeColors } from './theme/types';
+export { Tracer, createTracer, type TracerOptions, type SnapshotOptions, type TrackedViewLike } from './tracer/Tracer'
+export { TrackedArray, type TrackedArrayOptions, type ArrayOpSnapshotOptions } from './tracer/TrackedArray'
+export { TrackedLinear, type TrackedLinearOptions, type LinearPushOptions } from './tracer/TrackedLinear'
+export { TrackedTree, type TrackedTreeOptions } from './tracer/TrackedTree'
+export { TrackedGraph, type TrackedGraphOptions } from './tracer/TrackedGraph'
+export { TrackedMatrix, type TrackedMatrixOptions } from './tracer/TrackedMatrix'
 
-// Plugin exports
-export { PluginManager, pluginManager, usePlugin, removePlugin } from './plugin/index'
-export type {
-  AlgoFlowPlugin,
-  PluginOptions,
-  PluginRegistrationResult,
-  MarkdownExtension,
-  PluginCommand,
-  SlideInfo as PluginSlideInfo,
-} from './plugin/types'
+export {
+  TracePlayer,
+  type PlayerStatus,
+  type PlayerSnapshot,
+  type FrameChangeEvent,
+  type TimerScheduler,
+  type TracePlayerOptions,
+} from './player/TracePlayer'
+
+export * from './algorithms/index'

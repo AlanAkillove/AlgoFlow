@@ -12,20 +12,14 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      exclude: [
-        '**/node_modules/**',
-        '**/dist/**',
-        '**/*.d.ts',
-        '**/*.test.ts',
-      ],
+      exclude: ['**/node_modules/**', '**/dist/**', '**/*.d.ts', '**/*.test.ts'],
     },
   },
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
-      '@algoflow/core': resolve(__dirname, 'packages/core/src'),
-      '@algoflow/animation': resolve(__dirname, 'packages/animation/src'),
-      '@algoflow/visualizations': resolve(__dirname, 'packages/visualizations/src'),
+      '@algoflow/core': resolve(__dirname, 'packages/core/src/index.ts'),
+      '@algoflow/ui': resolve(__dirname, 'packages/ui/src/index.ts'),
     },
   },
 })

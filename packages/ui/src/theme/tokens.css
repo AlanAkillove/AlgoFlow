@@ -1,0 +1,108 @@
+/**
+ * AlgoFlow v2 — Monograph & Cyanotype Design System Tokens
+ *
+ * Light Mode: Archival Monograph Plate (Knuth TAOCP × Swiss Typographic Grid)
+ * Dark Mode:  Prussian Engineering Cyanotype Blueprint
+ */
+
+:root,
+[data-af-theme='light'] {
+  --af-bg: #f8f7f3;
+  --af-bg-well: #efede6;
+  --af-surface: #ffffff;
+  --af-surface-2: #faf9f5;
+
+  --af-border: #1f2937;
+  --af-border-subtle: rgba(31, 41, 55, 0.2);
+  --af-border-strong: #111827;
+
+  --af-ink: #111827;
+  --af-muted: #525d6c;
+  --af-grid: rgba(17, 24, 39, 0.08);
+
+  /* Semantic Algorithm State Palette */
+  --af-active: #144d8a;
+  --af-active-soft: rgba(20, 77, 138, 0.10);
+  --af-compare: #b45309;
+  --af-compare-soft: rgba(180, 83, 9, 0.11);
+  --af-mutate: #b91c1c;
+  --af-mutate-soft: rgba(185, 28, 28, 0.11);
+  --af-done: #166534;
+  --af-done-soft: rgba(22, 101, 52, 0.10);
+  --af-aux: #4338ca;
+  --af-aux-soft: rgba(67, 56, 202, 0.10);
+  --af-bar-default: #64748b;
+  --af-muted-soft: rgba(100, 116, 139, 0.10);
+
+  --af-code-bg: #faf9f5;
+  --af-code-hl: rgba(20, 77, 138, 0.10);
+  --af-code-hl-bar: #144d8a;
+  --af-on-accent: #ffffff;
+
+  --af-radius: 2px;
+  --af-radius-sm: 2px;
+  --af-font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --af-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --af-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+[data-af-theme='dark'] {
+  --af-bg: #0c1826;
+  --af-bg-well: #08121d;
+  --af-surface: #112236;
+  --af-surface-2: #0e1d2e;
+
+  --af-border: rgba(186, 220, 255, 0.28);
+  --af-border-subtle: rgba(186, 220, 255, 0.14);
+  --af-border-strong: rgba(186, 220, 255, 0.56);
+
+  --af-ink: #eaf3fc;
+  --af-muted: #8fb0cf;
+  --af-grid: rgba(147, 197, 253, 0.10);
+
+  /* Cyanotype Chalk Semantic Palette */
+  --af-active: #60c5ff;
+  --af-active-soft: rgba(96, 197, 255, 0.16);
+  --af-compare: #fbbf24;
+  --af-compare-soft: rgba(251, 191, 36, 0.16);
+  --af-mutate: #fb7185;
+  --af-mutate-soft: rgba(251, 113, 133, 0.17);
+  --af-done: #4ade80;
+  --af-done-soft: rgba(74, 222, 128, 0.15);
+  --af-aux: #a5b4fc;
+  --af-aux-soft: rgba(165, 180, 252, 0.17);
+  --af-bar-default: #4b7399;
+  --af-muted-soft: rgba(143, 176, 207, 0.11);
+
+  --af-code-bg: #0a1623;
+  --af-code-hl: rgba(96, 197, 255, 0.15);
+  --af-code-hl-bar: #60c5ff;
+  --af-on-accent: #08121d;
+}
+
+.af-root {
+  background-color: var(--af-bg);
+  color: var(--af-ink);
+  font-family: var(--af-font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
+}
+
+.af-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.af-grid-bg {
+  background-color: var(--af-bg);
+  background-image:
+    linear-gradient(to right, var(--af-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--af-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-root * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

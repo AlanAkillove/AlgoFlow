@@ -1,7 +1,8 @@
 {
   "name": "@algoflow/core",
-  "version": "0.1.0",
+  "version": "2.0.0-alpha.1",
   "type": "module",
+  "description": "Pure TypeScript algorithm trace IR, Tracked SDK, deterministic player, and ACM algorithm runners for AlgoFlow v2.",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -9,10 +10,6 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
-    },
-    "./theme": {
-      "import": "./dist/theme/index.js",
-      "types": "./dist/theme/index.d.ts"
     }
   },
   "files": [
@@ -23,10 +20,7 @@
     "dev": "tsup src/index.ts --format esm --dts --watch",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "@slidev/parser": "^0.50.0",
-    "@slidev/types": "^0.50.0"
-  },
+  "dependencies": {},
   "devDependencies": {
     "tsup": "^8.0.0",
     "typescript": "^5.3.0"

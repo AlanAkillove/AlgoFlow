@@ -22,12 +22,11 @@
     "sourceMap": true,
     "baseUrl": ".",
     "paths": {
-      "@algoflow/core": ["packages/core/src"],
+      "@/*": ["src/*"],
+      "@algoflow/core": ["packages/core/src/index.ts"],
       "@algoflow/core/*": ["packages/core/src/*"],
-      "@algoflow/animation": ["packages/animation/src"],
-      "@algoflow/animation/*": ["packages/animation/src/*"],
-      "@algoflow/visualizations": ["packages/visualizations/src"],
-      "@algoflow/visualizations/*": ["packages/visualizations/src/*"]
+      "@algoflow/ui": ["packages/ui/src/index.ts"],
+      "@algoflow/ui/*": ["packages/ui/src/*"]
     }
   },
   "include": ["vite.config.ts"],

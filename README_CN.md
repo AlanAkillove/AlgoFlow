@@ -1,345 +1,153 @@
 # AlgoFlow
 
-**ACM 算法可视化演示工具**
+**交互式 ACM 算法可视化引擎与数理图版工作台（Monograph & Cyanotype Studio）**
 
-一个现代化的、基于 Markdown 的演示工具，专为算法可视化设计，使用 Vue 3、TypeScript 和 Canvas API 构建。
+[English](./README.md) | 简体中文 · [在线体验 Studio](https://alanakillove.github.io/AlgoFlow/) · [v2 架构设计文档](./docs/design/v2-architecture.md)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Vue 3](https://img.shields.io/badge/Vue-3.x-4FC08D?logo=vue.js)](https://vuejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-144d8a.svg)](./LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3-144d8a.svg)](https://www.typescriptlang.org/)
+[![Vue 3](https://img.shields.io/badge/Vue-3.4-166534.svg)](https://vuejs.org/)
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/studio-dijkstra-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/studio-dijkstra-light.png" />
+    <img src="./docs/assets/studio-dijkstra-light.png" alt="AlgoFlow v2 Studio — Dijkstra 三视图数理图版与氰版蓝图界面" width="100%" />
+  </picture>
+</p>
 
-## ✨ 功能特性
-
-### 📝 基于 Markdown 的演示文稿
-- 使用纯 Markdown 编写演示文稿
-- 使用 `---` 自动分割幻灯片
-- 支持 frontmatter 进行每页配置
-- 使用 Shiki 进行语法高亮
-
-### 🎨 可视化组件
-- **ArrayViz** - 数组可视化，支持动画步骤
-- **TreeViz** - 二叉树和多叉树可视化
-- **GraphViz** - 图可视化，支持力导向布局
-- 使用 `algoflow` 代码块，语法简洁
-
-### 🎬 动画系统
-- 逐步算法动画演示
-- 支持高亮、交换、移动、完成等动作
-- 可配置持续时间和缓动效果
-- 播放/暂停/跳转控制
-
-### 🖌️ 演示工具
-- **画笔模式** - 多种颜色和画笔大小在幻灯片上绘制
-- **橡皮擦** - 可调节大小的擦除功能
-- **激光笔** - 演示时高亮区域
-- **演讲者备注** - 仅在演讲者模式可见的私密备注
-
-### 📺 演讲者模式
-- 双屏支持，适合演讲者使用
-- 当前幻灯片预览和下一页预览
-- 计时器和已用时间追踪
-- 跨窗口同步幻灯片导航
-
-### 📤 导出选项
-- 导出为 PDF
-- 导出为 PNG 图片
-- 导出时自动隐藏可视化代码块
-
-### ⌨️ 键盘快捷键
-| 按键 | 功能 |
-|-----|------|
-| `→` / `空格` | 下一页 / 下一步动画 |
-| `←` | 上一页 |
-| `F` | 切换全屏 |
-| `D` | 切换画笔模式 |
-| `L` | 切换激光笔 |
-| `S` | 切换演讲者备注 |
-| `P` | 打开演讲者模式 |
-| `G` | 切换缩略图导航 |
-| `shift + /` | 显示键盘提示 |
-| `Esc` | 关闭弹窗 |
+AlgoFlow v2 将**实体化算法执行轨迹（Trace IR v2）**、**物理补间矢量 SVG 图形**与 **C++ / Python / TypeScript 代码行高亮**严格同步，以专属设计的 **Monograph & Cyanotype（经典数理图版 × 普鲁士氰版蓝图）** 视觉语言呈现。
 
 ---
 
-## 🚀 快速开始
+## 实机视觉展示
 
-### 安装
+<table>
+  <tr>
+    <td width="50%">
+      <img src="./docs/assets/studio-quicksort-dark.png" alt="QuickSort 氰版蓝图暗色模式" width="100%" />
+      <p align="center"><sub><strong>Cyanotype 氰版蓝图（暗色）</strong> — 快速排序：分区括号、滑行卡尺指针与实时递归调用栈。</sub></p>
+    </td>
+    <td width="50%">
+      <img src="./docs/assets/studio-knapsack-zh.png" alt="0/1 背包 2D DP 矩阵中文模式" width="100%" />
+      <p align="center"><sub><strong>Monograph 数理图版（亮色 · 中文）</strong> — 0/1 背包二维 DP 表、槽沟贝尔曼转移箭头与一键中英切换。</sub></p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## v2 核心特性
+
+- **物体恒常性与真实物理补间**：所有数据元素在不可变帧快照中拥有稳定 `uid`，前进、后退、进度条任意拖拽均可 `O(1)` 精准定位并平滑插值（排序交换带抛物线弧线），彻底消除回溯脏状态。
+- **多视图同屏联动**：突破"单算法单结构"限制——Dijkstra 同步展示 **带权图 + `dist[]` + 小根堆 PQ**，单调栈同步 **输入数组 + 答案表 + 栈**，大根堆同步 **完全二叉树 + 底层数组**。
+- **面向 ACM 的代码联动（C++ → Python → TypeScript）**：通过 `stepLine` 行号映射表解耦代码语言，播放途中切换语言 Tab 仍精确高亮当前执行行，并自动标红发生变化的监视变量。
+- **专属自绘 Monograph & Cyanotype 美学**：零廉价投影、零原生 Emoji 控件；自绘版面裁切角标（`┌ ┐ └ ┘`）、斜纹版画完成态填充、双环罗盘图节点、显式 `∅` 空槽位 BST 与 5 枚算法分类几何徽标。
+- **零 Playwright 导出与原生嵌入**：浏览器内一键导出内联主题色值的矢量 `.svg`；CLI 支持离线单文件 `.html` 导出；支持 `<AlgoEmbed>`（原生兼容 Slidev / Vue 3）与 `?embed=1` 纯净 iframe 嵌入。
+
+---
+
+## 内置 8 个经典 ACM 算法图版
+
+| 图版 | 算法 | 联动视图 | 复杂度 |
+| :---: | --- | --- | --- |
+| `01` | **Dijkstra 单源最短路径** | 带权有向图 + `dist[]` + 小根堆 PQ | `O((V + E) log V)` |
+| `02` | **快速排序（Lomuto 分区）** | 柱状高程图 + 递归调用栈 | `O(n log n)` 均摊 |
+| `03` | **归并排序** | 主数组 + 辅助缓冲区 + 调用栈 | `O(n log n)` |
+| `04` | **单调栈（下一个更大元素）** | 输入数组 + 答案数组 + 单调递减栈 | `O(n)` |
+| `05` | **二分查找** | 有序单元格 + `l / mid / r` 不变量 | `O(log n)` |
+| `06` | **二叉搜索树查找与插入** | 显式左右槽位 + `∅` 空槽提示 | `O(h)` |
+| `07` | **大根堆插入与上浮** | 完全二叉树 + 底层数组 `⌊(i-1)/2⌋` | `O(log n)` |
+| `08` | **0/1 背包问题（二维 DP）** | 2D 矩阵 + 贝尔曼转移箭头 + 最优回溯 | `O(n · W)` |
+
+---
+
+## 快速启动
 
 ```bash
-# 克隆仓库
-git clone https://github.com/AlanAkillove/AlgoFlow.git
-cd AlgoFlow
-
-# 安装依赖并构建所有包（包括 CLI）
 pnpm install
-pnpm build
-```
-
-> CLI 未发布到 npm。执行 `pnpm install` 和 `pnpm build` 后，请在仓库根目录通过 `pnpm exec algoflow ...` 调用。
-
-### 创建第一个演示文稿
-
-```bash
-# 创建 Markdown 文件
-echo "# 你好 AlgoFlow\n\n欢迎使用算法可视化工具！" > slides/my-presentation.md
-
-# 启动开发服务器
-pnpm exec algoflow slides/my-presentation.md
-```
-
----
-
-## 📖 使用指南
-
-### 基本 Markdown 语法
-
-```markdown
----
-title: 我的演示文稿
-layout: center
----
-
-# 欢迎使用 AlgoFlow
-
-现代化的算法可视化工具
-
----
-
-## 功能特性
-
-- 基于 Markdown 的幻灯片
-- 算法可视化
-- 导出为 PDF
-
----
-
-# 谢谢观看！
-
-有问题吗？
-```
-
-### 使用 `algoflow` 代码块进行可视化
-
-使用 `algoflow` 代码块语法，保持 Markdown 的纯净性：
-
-````markdown
-```algoflow
-{
-  "type": "array",
-  "data": [5, 2, 8, 1, 9],
-  "steps": [
-    { "action": "highlight", "target": [0, 1], "duration": 400 },
-    { "action": "swap", "target": [0, 1], "duration": 500 },
-    { "action": "complete", "target": [0, 1, 2, 3, 4], "duration": 600 }
-  ]
-}
-```
-````
-
-### 可视化类型
-
-| 类型 | 组件 | 描述 |
-|------|------|------|
-| `array` | ArrayViz | 数组可视化（柱状图） |
-| `tree` | TreeViz | 二叉树/多叉树可视化 |
-| `graph` | GraphViz | 图可视化（力导向布局） |
-| `stack` | StackViz | 栈可视化（push/pop/peek） |
-| `queue` | QueueViz | 队列可视化（enqueue/dequeue） |
-| `heap` | HeapViz | 二叉堆可视化 |
-| `bst` | BSTViz | 二叉搜索树可视化 |
-| `sorting` | SortingViz | 排序算法可视化 |
-
-### 动画动作
-
-| 动作 | 目标 | 描述 |
-|------|------|------|
-| `highlight` | `[索引]` 或 `[i, j]` | 高亮元素 |
-| `unhighlight` | `[索引]` 或 `[i, j]` | 取消高亮 |
-| `swap` | `[i, j]` | 交换两个元素 |
-| `setValue` | `[索引]` | 修改元素值 |
-| `complete` | `[索引数组]` | 标记为已排序/完成 |
-| `focus` | `[索引]` | 聚焦/缩放到元素 |
-
-### 演讲者备注
-
-使用 HTML 注释添加演讲者备注：
-
-```markdown
-## 算法复杂度
-
-时间复杂度：O(n²)
-
-<!-- notes: 解释为什么冒泡排序在最坏情况下是 O(n²)。提到它不适用于大数据集。 -->
-```
-
-### v-click 点击动画
-
-逐步显示内容：
-
-```markdown
-## 算法步骤
-
-<v-click />
-
-1. 比较相邻元素
-
-<v-click />
-
-2. 如果顺序错误则交换
-
-<v-click />
-
-3. 重复直到排序完成
-```
-
----
-
-## 🔧 CLI 命令
-
-CLI 未发布到 npm。请在 `pnpm build` 之后，于仓库根目录运行：
-
-```bash
-# 启动开发服务器（主命令，或 `dev` / `serve` / `s`）
-pnpm exec algoflow <文件>
-pnpm exec algoflow dev <文件>
-
-# 启动内置演示文稿（`demo` / `d`）
-pnpm exec algoflow demo
-
-# 构建静态演示包（HTML + 资源 + Markdown）（`build` / `b`）
-pnpm exec algoflow build <文件> -o dist
-
-# 导出为 PDF（`export` / `e`）
-# 前提：开发服务器已在运行（默认端口 3000，可用 -p 指定）
-# 且已安装 Playwright Chromium（pnpm exec playwright install chromium）
-pnpm exec algoflow export <文件> -f pdf -o export -p 3000
-
-# 导出为 PNG 图片（前提与 PDF 导出相同）
-pnpm exec algoflow export <文件> -f png -o export -p 3000
-
-# 按 Schema 验证动画 JSON
-pnpm exec algoflow validate <文件>
-
-# 在浏览器中预览动画 JSON
-pnpm exec algoflow preview <文件>
-
-# 将动画 JSON 嵌入 Markdown 文件
-pnpm exec algoflow embed -m <md文件> -a <动画JSON> [-t '<ArrayViz />'] [-o <输出文件>]
-
-# 执行 JavaScript 或 Python 脚本生成动画 JSON（`exec` / `x`）
-pnpm exec algoflow exec <script.js|script.py> [-o animation.json]
-pnpm exec algoflow exec --template bubble -o bubble.js
-```
-
-- `build` 会在输出目录写入 `index.html`、带哈希的 `assets/` 以及幻灯片 Markdown。用任意静态文件服务器托管该目录并打开 `index.html` 即可。
-- `export` 通过无头浏览器访问正在运行的开发服务器，请先在另一个终端启动开发服务器（如 `pnpm exec algoflow dev <文件> -p 3000`），并执行一次 `pnpm exec playwright install chromium` 安装浏览器。每一页会导出为单独文件（`slide-01.pdf` / `slide-01.png` ...）。
-
-### CLI 选项
-
-| 选项 | 描述 |
-|------|------|
-| `-p, --port <端口>` | 服务器端口（默认：3000） |
-| `-o, --output <目录>` | 输出目录（`build`、`export`）或输出文件（`exec`、`embed`） |
-| `-f, --format <格式>` | 导出格式（pdf/png） |
-| `--base <路径>` | `build` 产物中 URL 的基础路径（默认：`./`） |
-| `--no-open` | 不自动打开浏览器 |
-
----
-
-## 🏗️ 项目结构
-
-```
-algoflow/
-├── packages/
-│   ├── core/           # Markdown 解析、渲染、主题
-│   ├── animation/      # 动画播放器、Canvas 渲染器
-│   ├── visualizations/ # ArrayViz、TreeViz、GraphViz、StackViz、QueueViz、HeapViz、BSTViz、SortingViz
-│   ├── effects/        # 打字机效果等
-│   └── cli/            # CLI 命令
-├── src/
-│   ├── components/     # Vue 组件
-│   ├── App.vue         # 主应用
-│   └── main.ts         # 入口文件
-├── slides/
-│   └── examples/       # 示例演示文稿
-└── package.json
-```
-
----
-
-## 🎨 主题定制
-
-AlgoFlow 使用 CSS 变量进行主题定制：
-
-```css
-:root {
-  --af-primary: #3b82f6;
-  --af-secondary: #8b5cf6;
-  --af-success: #22c55e;
-  --af-warning: #f59e0b;
-  --af-error: #ef4444;
-}
-```
-
----
-
-## 🛠️ 开发指南
-
-```bash
-# 安装依赖
-pnpm install
-
-# 启动开发模式
 pnpm dev
+```
 
-# 构建所有包
-pnpm build
+打开 `http://localhost:3000` 即可使用。顶栏支持切换预设用例、**编辑输入**实时重算轨迹、一键切换 **EN / 中文** 与 **图版亮色 / 蓝图暗色**、复制嵌入链接或导出矢量 SVG。
 
-# 运行代码检查
-pnpm lint
+快捷键：`Space` 播放/暂停 · `←` / `→` 上/下一步 · `Home` / `End` 回到首/末帧
 
-# 运行测试
-pnpm test
+---
+
+## 嵌入 Slidev、博客与文档
+
+**iframe 零配置嵌入（纯净无侧栏模式 `?embed=1`）：**
+
+```html
+<iframe
+  src="https://alanakillove.github.io/AlgoFlow/?algo=dijkstra&theme=dark&locale=zh&embed=1"
+  width="100%"
+  height="620"
+  style="border: 0;"
+></iframe>
+```
+
+**Vue 3 / Slidev 组件嵌入（`@algoflow/ui`）：**
+
+```vue
+<script setup lang="ts">
+import '@algoflow/ui/style.css'
+import { AlgoEmbed } from '@algoflow/ui'
+import { dijkstraAlgorithm, runDijkstra } from '@algoflow/core'
+
+const trace = runDijkstra(dijkstraAlgorithm.presets[0].input)
+</script>
+
+<template>
+  <AlgoEmbed :trace="trace" theme="light" locale="zh" default-language="cpp" />
+</template>
 ```
 
 ---
 
-## 🤝 贡献指南
+## CLI 安全录制与离线导出（`@algoflow/cli`）
 
-欢迎贡献代码！请随时提交 Pull Request。
+通过 Node `worker_threads` 隔离沙箱（可强杀同步死循环）或 Python 子进程零双重记账录制自定义轨迹：
 
-1. Fork 本仓库
-2. 创建功能分支 (`git checkout -b feature/amazing-feature`)
-3. 提交更改 (`git commit -m 'feat: add amazing feature'`)
-4. 推送到分支 (`git push origin feature/amazing-feature`)
-5. 打开 Pull Request
+```bash
+# 生成模板脚本（js 或 py）
+pnpm cli trace --template py -o my-sort.py
 
-### 提交规范
+# 隔离运行脚本并输出校验通过的 Trace IR v2 JSON
+pnpm cli trace examples/bubble-sort.js -o bubble.trace.json
 
-本项目遵循 [约定式提交](https://www.conventionalcommits.org/zh-hans/)：
+# 双层校验 Trace IR v2 JSON（Ajv Draft-07 + 语义不变量）
+pnpm cli validate bubble.trace.json
 
-- `feat`: 新功能
-- `fix`: 修复 bug
-- `docs`: 文档更改
-- `style`: 代码风格更改
-- `refactor`: 代码重构
-- `test`: 添加/更新测试
-- `chore`: 构建过程或工具更改
+# 零 Playwright 导出离线单文件 HTML 或矢量 SVG
+pnpm cli export bubble.trace.json --format html --theme dark -o bubble.html
+pnpm cli export bubble.trace.json --format svg --frame 0 --theme light -o plate.svg
+```
 
 ---
 
-## 📄 许可证
+## 仓库结构
 
-本项目采用 MIT 许可证 - 详情请查看 [LICENSE](LICENSE) 文件。
+```text
+packages/
+├── core/   # @algoflow/core — 零 DOM 纯 TS 内核（IR v2、Tracked* SDK、TracePlayer、8 个算法）
+├── ui/     # @algoflow/ui   — Monograph & Cyanotype SVG 渲染器、补间引擎、<AlgoEmbed>
+└── cli/    # @algoflow/cli  — Worker JS / Python 录制器、校验器、HTML/SVG 导出器
+src/        # AlgoFlow v2 交互式 Web Studio（自动部署至 GitHub Pages）
+examples/   # JS & Python 自定义轨迹脚本示例
+docs/       # 架构设计 RFC（v2-architecture.md）与实机截图
+```
 
----
+## 本地验证
 
-## 🙏 致谢
+```bash
+pnpm lint       # 全仓 ESLint 检查
+pnpm typecheck  # 严格 tsc + vue-tsc 类型检查
+pnpm test       # Vitest 单元测试（Schema、算法正确性、播放器、UI 挂载、沙箱超时强杀）
+pnpm build      # 构建全部 3 个包 + Studio 静态站点
+```
 
-- [Slidev](https://sli.dev/) - 演示功能的灵感来源
-- [Vue.js](https://vuejs.org/) - 渐进式 JavaScript 框架
-- [Shiki](https://shiki.style/) - 语法高亮器
-- [Anime.js](https://animejs.com/) - 动画引擎
-- [D3.js](https://d3js.org/) - 布局算法
+## License
+
+[MIT](./LICENSE) © Jianqiu Zheng

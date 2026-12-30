@@ -1,934 +1,662 @@
 <script setup lang="ts">
-/**
- * App.vue - 简化版主应用组件
- * 
- * 所有业务逻辑已迁移至 composables/useApp.ts
- */
-import { useApp } from './composables'
+import { computed, ref, watch } from 'vue'
+import {
+  BUILTIN_ALGORITHMS,
+  getAlgorithmById,
+  resolveText,
+  type AlgorithmCategory,
+  type AnyAlgorithmDefinition,
+  type Locale,
+  type TraceDocument,
+} from '@algoflow/core'
+import { AlgoEmbed, AlgoIcons, BrandMark, type AlgoIconName } from '@algoflow/ui'
+import InputEditor from './components/InputEditor.vue'
+import { downloadTextFile, serializeThemedSvg } from './utils/exportSvg'
 
-// 导入组件
-import SlideRenderer from './components/SlideRenderer.vue'
-import SlideNav from './components/SlideNav.vue'
-import Toolbar from './components/Toolbar.vue'
+// Parse URL query parameters for shareable state & ?embed=1 mode
+const urlParams = typeof window !== 'undefined'
+  ? new URLSearchParams(window.location.search)
+  : new URLSearchParams()
 
-// 使用 useApp composable 获取所有状态和方法
-const {
-  // Slide state
-  slides,
-  currentIndex,
-  totalSlides,
-  currentSlide,
-  nextSlide,
-  globalTitle,
+const isEmbedMode = urlParams.get('embed') === '1'
+const theme = ref<'light' | 'dark'>(urlParams.get('theme') === 'dark' ? 'dark' : 'light')
+const locale = ref<Locale>(urlParams.get('locale') === 'zh' ? 'zh' : 'en')
+const initialStep = Math.max(0, Number.parseInt(urlParams.get('step') ?? '0', 10) || 0)
 
-  // Theme
-  currentTheme,
-  toggleTheme,
+const initialAlgo = getAlgorithmById(urlParams.get('algo') ?? '') ?? BUILTIN_ALGORITHMS[0]
+const activeAlgoId = ref<string>(initialAlgo.meta.id)
+const activePresetIndex = ref<number>(0)
+const customInput = ref<unknown>(initialAlgo.presets[0].input)
+const showInputEditor = ref<boolean>(false)
+const copiedEmbed = ref<boolean>(false)
 
-  // UI state
-  isFullscreen,
-  showThumbnailNav,
-  showKeyboardHints,
-  showSpeakerNotes,
-  showToolbar,
+const studioRootRef = ref<HTMLElement | null>(null)
+const embedRef = ref<InstanceType<typeof AlgoEmbed> | null>(null)
 
-  // Drawing state
-  isDrawing,
-  drawingCanvas,
-  drawingColor,
-  drawingColors,
-  isEraser,
-  eraserSize,
-  eraserSizes,
-  brushSize,
-  brushSizes,
-  showEraserMenu,
-  showBrushMenu,
-  brushMenuColor,
-  eraserCursorX,
-  eraserCursorY,
-  canUndo,
-  canRedo,
+const activeAlgo = computed<AnyAlgorithmDefinition>(
+  () => getAlgorithmById(activeAlgoId.value) ?? BUILTIN_ALGORITHMS[0]
+)
 
-  // Laser pointer
-  isLaserPointer,
-  laserX,
-  laserY,
+const figureNumber = computed(() => {
+  const idx = BUILTIN_ALGORITHMS.findIndex((a) => a.meta.id === activeAlgo.value.meta.id)
+  return String(idx + 1).padStart(2, '0')
+})
 
-  // Presenter mode
-  isPresenterMode,
-  isPresenterWindow,
-  elapsedTime,
+const activeTrace = computed<TraceDocument>(() => {
+  const runner = activeAlgo.value.run as (input: unknown) => TraceDocument
+  return runner(customInput.value)
+})
 
-  // Export mode
-  isExportMode,
-
-  // Methods
-  goNext,
-  goPrev,
-  goTo,
-  toggleFullscreen,
-  startDrawing,
-  draw,
-  updateEraserCursor,
-  stopDrawing,
-  clearDrawing,
-  undoDrawing,
-  redoDrawing,
-  updateLaserPosition,
-  showToolbarOnMove,
-  openPresenterWindow,
-  formatTime,
-  getSlideTitle,
-} = useApp()
-
-// Canvas mouse move handler (combines drawing and eraser cursor)
-function handleCanvasMouseMove(e: MouseEvent) {
-  draw(e)
-  updateEraserCursor(e)
+function selectAlgorithm(id: string) {
+  const next = getAlgorithmById(id)
+  if (!next) return
+  activeAlgoId.value = next.meta.id
+  activePresetIndex.value = 0
+  customInput.value = next.presets[0].input
+  showInputEditor.value = false
+  syncUrl()
 }
+
+function selectPreset(index: number) {
+  const preset = activeAlgo.value.presets[index]
+  if (!preset) return
+  activePresetIndex.value = index
+  customInput.value = preset.input
+}
+
+function applyCustomInput(nextInput: unknown) {
+  customInput.value = nextInput
+  showInputEditor.value = false
+}
+
+function toggleTheme() {
+  theme.value = theme.value === 'light' ? 'dark' : 'light'
+  syncUrl()
+}
+
+function toggleLocale() {
+  locale.value = locale.value === 'en' ? 'zh' : 'en'
+  syncUrl()
+}
+
+function syncUrl() {
+  if (typeof window === 'undefined' || isEmbedMode) return
+  const next = new URL(window.location.href)
+  next.searchParams.set('algo', activeAlgoId.value)
+  next.searchParams.set('theme', theme.value)
+  next.searchParams.set('locale', locale.value)
+  window.history.replaceState({}, '', next.toString())
+}
+
+function handleExportSvg() {
+  const svgs = embedRef.value?.getSvgElements() ?? []
+  const primary = svgs[0]
+  if (!primary || !studioRootRef.value) return
+  const content = serializeThemedSvg(primary, studioRootRef.value)
+  downloadTextFile(
+    `algoflow-${activeAlgo.value.meta.id}-${theme.value}.svg`,
+    content,
+    'image/svg+xml;charset=utf-8'
+  )
+}
+
+async function handleCopyEmbedUrl() {
+  if (typeof window === 'undefined') return
+  const embedUrl = new URL(window.location.href)
+  embedUrl.searchParams.set('algo', activeAlgoId.value)
+  embedUrl.searchParams.set('theme', theme.value)
+  embedUrl.searchParams.set('locale', locale.value)
+  embedUrl.searchParams.set('embed', '1')
+  try {
+    await navigator.clipboard.writeText(embedUrl.toString())
+    copiedEmbed.value = true
+    setTimeout(() => {
+      copiedEmbed.value = false
+    }, 1800)
+  } catch {
+    // Clipboard unavailable in insecure context
+  }
+}
+
+const CATEGORY_ORDER: AlgorithmCategory[] = ['graph', 'sorting', 'linear', 'tree', 'dp']
+
+const CATEGORY_META: Record<
+  AlgorithmCategory,
+  { en: string; zh: string; icon: AlgoIconName }
+> = {
+  graph: { en: 'Graphs', zh: '图论算法', icon: 'cat-graph' },
+  sorting: { en: 'Sorting', zh: '排序算法', icon: 'cat-sorting' },
+  linear: { en: 'Linear & Search', zh: '线性与二分', icon: 'cat-linear' },
+  tree: { en: 'Trees & Heaps', zh: '树与堆结构', icon: 'cat-tree' },
+  dp: { en: 'Dynamic Programming', zh: '动态规划', icon: 'cat-dp' },
+  custom: { en: 'Custom', zh: '自定义', icon: 'code' },
+}
+
+const groupedCatalog = computed(() =>
+  CATEGORY_ORDER.map((cat) => ({
+    category: cat,
+    meta: CATEGORY_META[cat],
+    items: BUILTIN_ALGORITHMS.filter((a) => a.meta.category === cat),
+  })).filter((g) => g.items.length > 0)
+)
+
+watch(
+  theme,
+  (t) => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-af-theme', t)
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
-  <!-- Presenter View -->
-  <div v-if="isPresenterWindow" class="presenter-view">
-    <div class="presenter-header">
-      <div class="presenter-title">🎤 演讲者视图</div>
-      <div class="presenter-timer">⏱️ {{ formatTime(elapsedTime) }}</div>
-    </div>
-    
-    <div class="presenter-content">
-      <div class="presenter-current">
-        <div class="presenter-label">当前幻灯片 ({{ currentIndex + 1 }}/{{ totalSlides }})</div>
-        <div class="presenter-slide-preview">
-          <SlideRenderer
-            v-if="slides.length > 0"
-            :content="slides[currentIndex].content"
-            :frontmatter="slides[currentIndex].frontmatter"
-            :export-mode="false"
-            :layout="slides[currentIndex].layout"
-            :animation="slides[currentIndex].animation"
-            :transition="slides[currentIndex].transition"
-          />
-        </div>
-      </div>
-      
-      <div class="presenter-sidebar">
-        <div class="presenter-next">
-          <div class="presenter-label">下一张</div>
-          <div class="presenter-next-preview" v-if="nextSlide">
-            <div class="next-title">{{ nextSlide.title }}</div>
-          </div>
-          <div class="presenter-next-preview" v-else>
-            <div class="next-title">已是最后一张</div>
-          </div>
-        </div>
-        
-        <div class="presenter-notes" v-if="currentSlide?.notes">
-          <div class="presenter-label">📝 备注</div>
-          <div class="notes-text">{{ currentSlide.notes }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-  
-  <!-- Main View -->
-  <div 
-    v-else
-    class="algoflow-app" 
-    :class="`theme-${currentTheme.name}`"
-    @mousemove="(e: MouseEvent) => { updateLaserPosition(e); showToolbarOnMove(e) }"
-  >
-    <div class="slide-container">
-      <Transition name="slide" mode="out-in">
-        <SlideRenderer
-          v-if="slides.length > 0"
-          :key="currentIndex"
-          :content="slides[currentIndex].content"
-          :frontmatter="slides[currentIndex].frontmatter"
-          :export-mode="isExportMode"
-          :layout="slides[currentIndex].layout"
-          :animation="slides[currentIndex].animation"
-          :transition="slides[currentIndex].transition"
-        />
-      </Transition>
-      
-      <!-- Drawing Canvas -->
-      <canvas
-        v-if="isDrawing"
-        ref="drawingCanvas"
-        class="drawing-canvas"
-        :class="{ 'eraser-cursor': isEraser }"
-        @mousedown="startDrawing"
-        @mousemove="handleCanvasMouseMove"
-        @mouseup="stopDrawing"
-        @mouseleave="stopDrawing"
-      />
-      
-      <!-- Eraser Cursor Indicator -->
-      <div 
-        v-if="isEraser && isDrawing"
-        class="eraser-indicator"
-        :style="{
-          left: `${eraserCursorX}px`,
-          top: `${eraserCursorY}px`,
-          width: `${eraserSize * 2}px`,
-          height: `${eraserSize * 2}px`
-        }"
-      />
-      
-      <!-- Drawing Toolbar -->
-      <Transition name="fade">
-        <div v-if="isDrawing" class="drawing-toolbar">
-          <!-- Color buttons with brush size menu -->
-          <div 
-            v-for="color in drawingColors" 
-            :key="color"
-            class="color-btn-wrapper"
-          >
-            <button
-              class="color-btn"
-              :class="{ active: drawingColor === color && !isEraser }"
-              :style="{ background: color }"
-              @click="isEraser = false; drawingColor = color; showBrushMenu = showBrushMenu === false || brushMenuColor !== color; brushMenuColor = color; showEraserMenu = false"
-              @contextmenu.prevent="showBrushMenu = !showBrushMenu; brushMenuColor = color"
-            />
-            <!-- Brush size dropdown -->
-            <div v-if="showBrushMenu && brushMenuColor === color" class="size-menu brush-menu">
-              <div class="size-menu-title">粗细</div>
-              <button
-                v-for="size in brushSizes"
-                :key="size"
-                class="size-option"
-                :class="{ active: brushSize === size }"
-                @click="brushSize = size; showBrushMenu = false"
-              >
-                <span class="size-preview" :style="{ height: `${size}px`, background: color }"></span>
-                <span>{{ size }}px</span>
-              </button>
-            </div>
-          </div>
-          
-          <div class="toolbar-divider" />
-          
-          <!-- Eraser button with size menu -->
-          <div class="eraser-btn-wrapper">
-            <button 
-              class="tool-btn" 
-              :class="{ active: isEraser }" 
-              @click="isEraser = !isEraser; showEraserMenu = !showEraserMenu; showBrushMenu = false"
-              title="橡皮擦"
-            >
-              🧽
-            </button>
-            <!-- Eraser size dropdown -->
-            <div v-if="showEraserMenu" class="size-menu eraser-menu">
-              <div class="size-menu-title">橡皮擦大小</div>
-              <button
-                v-for="size in eraserSizes"
-                :key="size"
-                class="size-option"
-                :class="{ active: eraserSize === size }"
-                @click="eraserSize = size; showEraserMenu = false"
-              >
-                <span class="size-circle" :style="{ width: `${size}px`, height: `${size}px` }"></span>
-                <span>{{ size }}px</span>
-              </button>
-            </div>
-          </div>
-          
-          <button class="tool-btn" @click="clearDrawing" title="清除全部">
-            🗑️
-          </button>
-          <button class="tool-btn" @click="isDrawing = false" title="关闭">
-            ✕
-          </button>
-        </div>
-      </Transition>
-      
-      <!-- Laser Pointer -->
-      <div 
-        v-if="isLaserPointer" 
-        class="laser-pointer"
-        :style="{ left: `${laserX}px`, top: `${laserY}px` }"
-      />
-    </div>
-    
-    <!-- Thumbnail Navigation -->
-    <Transition name="fade">
-      <div v-if="showThumbnailNav" class="thumbnail-nav-overlay" @click="showThumbnailNav = false">
-        <div class="thumbnail-nav" @click.stop>
-          <div class="thumbnail-header">
-            <span>幻灯片导航</span>
-            <button class="close-btn" @click="showThumbnailNav = false">×</button>
-          </div>
-          <div class="thumbnail-grid">
-            <div
-              v-for="(slide, index) in slides"
-              :key="index"
-              class="thumbnail-item"
-              :class="{ active: index === currentIndex }"
-              @click="goTo(index)"
-            >
-              <div class="thumbnail-number">{{ index + 1 }}</div>
-              <div class="thumbnail-title">{{ getSlideTitle(slide) }}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Transition>
-    
-    <!-- Keyboard Hints -->
-    <Transition name="fade">
-      <div v-if="showKeyboardHints" class="keyboard-hints-overlay" @click="showKeyboardHints = false">
-        <div class="keyboard-hints" @click.stop>
-          <div class="hints-header">
-            <span>键盘快捷键</span>
-            <button class="close-btn" @click="showKeyboardHints = false">×</button>
-          </div>
-          <div class="hints-content">
-            <div class="hint-row">
-              <kbd>→</kbd> / <kbd>Space</kbd>
-              <span>下一页</span>
-            </div>
-            <div class="hint-row">
-              <kbd>←</kbd>
-              <span>上一页</span>
-            </div>
-            <div class="hint-row">
-              <kbd>Home</kbd>
-              <span>第一页</span>
-            </div>
-            <div class="hint-row">
-              <kbd>End</kbd>
-              <span>最后一页</span>
-            </div>
-            <div class="hint-row">
-              <kbd>F</kbd>
-              <span>全屏模式</span>
-            </div>
-            <div class="hint-row">
-              <kbd>S</kbd>
-              <span>演讲者备注</span>
-            </div>
-            <div class="hint-row">
-              <kbd>D</kbd>
-              <span>画笔绘制</span>
-            </div>
-            <div class="hint-row">
-              <kbd>L</kbd>
-              <span>激光笔</span>
-            </div>
-            <div class="hint-row">
-              <kbd>P</kbd>
-              <span>演讲者模式</span>
-            </div>
-            <div class="hint-row">
-              <kbd>G</kbd>
-              <span>幻灯片导航</span>
-            </div>
-            <div class="hint-row">
-              <kbd>Ctrl+Z</kbd>
-              <span>撤销画笔</span>
-            </div>
-            <div class="hint-row">
-              <kbd>Ctrl+Y</kbd>
-              <span>重做画笔</span>
-            </div>
-            <div class="hint-row">
-              <kbd>?</kbd>
-              <span>显示帮助</span>
-            </div>
-            <div class="hint-row">
-              <kbd>Esc</kbd>
-              <span>关闭弹窗</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Transition>
-    
-    <!-- Speaker Notes -->
-    <Transition name="fade">
-      <div v-if="showSpeakerNotes && currentSlide?.notes" class="speaker-notes">
-        <div class="notes-header">
-          <span>📝 演讲者备注</span>
-          <button class="notes-close" @click="showSpeakerNotes = false">×</button>
-        </div>
-        <div class="notes-content">{{ currentSlide.notes }}</div>
-      </div>
-    </Transition>
-    
-    <SlideNav
-      :current="currentIndex + 1"
-      :total="totalSlides"
-      :theme="currentTheme.name"
-      @prev="goPrev"
-      @next="goNext"
-      @go-to="goTo"
-      @toggle-theme="toggleTheme"
+  <!-- Pure Embed Mode (?embed=1) for Slidev / Blog / Notion iframes -->
+  <div v-if="isEmbedMode" ref="studioRootRef" class="af-root af-embed-host" :data-af-theme="theme">
+    <AlgoEmbed
+      ref="embedRef"
+      :trace="activeTrace"
+      :theme="theme"
+      :locale="locale"
+      :figure-number="figureNumber"
+      :initial-step="initialStep"
+      default-language="cpp"
     />
-    
-    <!-- Floating Toolbar -->
-    <Transition name="toolbar-fade">
-      <Toolbar
-        v-if="showToolbar"
-        :is-drawing="isDrawing"
-        :is-laser-pointer="isLaserPointer"
-        :is-presenter-mode="isPresenterMode"
-        :is-fullscreen="isFullscreen"
-        :theme="currentTheme.name"
-        @toggle-drawing="isDrawing = !isDrawing"
-        @toggle-laser="isLaserPointer = !isLaserPointer"
-        @open-presenter="openPresenterWindow"
-        @toggle-fullscreen="toggleFullscreen"
-        @toggle-theme="toggleTheme"
-        @show-help="showKeyboardHints = true"
-      />
-    </Transition>
+  </div>
+
+  <!-- Full Monograph & Cyanotype Studio -->
+  <div v-else ref="studioRootRef" class="af-root af-studio-shell" :data-af-theme="theme">
+    <!-- Top Editorial Bar -->
+    <header class="af-topbar">
+      <div class="af-topbar-left">
+        <div class="af-brand">
+          <BrandMark :size="28" />
+          <div class="af-brand-text">
+            <span class="af-brand-name">AlgoFlow</span>
+            <span class="af-brand-edition">
+              {{ theme === 'dark' ? 'CYANOTYPE · V2' : 'MONOGRAPH · V2' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="af-divider" />
+
+        <div class="af-active-title">
+          <strong>{{ resolveText(activeAlgo.meta.title, locale) }}</strong>
+          <span v-if="activeTrace.frames[0]?.views.length > 1" class="af-tag">
+            {{ activeTrace.frames[0].views.length }}-VIEW
+          </span>
+        </div>
+      </div>
+
+      <div class="af-topbar-right">
+        <!-- Preset Selector -->
+        <select
+          class="af-select"
+          :value="activePresetIndex"
+          :aria-label="locale === 'zh' ? '选择预设用例' : 'Select input preset'"
+          @change="selectPreset(Number(($event.target as HTMLSelectElement).value))"
+        >
+          <option v-for="(preset, idx) in activeAlgo.presets" :key="preset.id" :value="idx">
+            {{ resolveText(preset.label, locale) }}
+          </option>
+        </select>
+
+        <button
+          type="button"
+          class="af-btn"
+          :class="{ active: showInputEditor }"
+          @click="showInputEditor = !showInputEditor"
+        >
+          <AlgoIcons name="sliders" :size="14" />
+          <span>{{ locale === 'zh' ? '编辑输入' : 'Edit Input' }}</span>
+        </button>
+
+        <button type="button" class="af-btn" @click="handleCopyEmbedUrl">
+          <AlgoIcons :name="copiedEmbed ? 'check' : 'copy'" :size="14" />
+          <span>{{ copiedEmbed ? (locale === 'zh' ? '已复制' : 'Copied') : (locale === 'zh' ? '嵌入链接' : 'Embed') }}</span>
+        </button>
+
+        <button type="button" class="af-btn" @click="toggleLocale">
+          <AlgoIcons name="globe" :size="14" />
+          <span>{{ locale === 'en' ? '中文' : 'EN' }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="af-btn"
+          :title="theme === 'light' ? 'Switch to Cyanotype Dark' : 'Switch to Monograph Light'"
+          @click="toggleTheme"
+        >
+          <AlgoIcons :name="theme === 'light' ? 'moon' : 'sun'" :size="14" />
+          <span>{{ theme === 'light' ? (locale === 'zh' ? '蓝图暗色' : 'Blueprint') : (locale === 'zh' ? '图版亮色' : 'Monograph') }}</span>
+        </button>
+
+        <button type="button" class="af-btn af-btn-primary" @click="handleExportSvg">
+          <AlgoIcons name="export" :size="14" />
+          <span>{{ locale === 'zh' ? '导出 SVG' : 'Export SVG' }}</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Live Input Editor -->
+    <InputEditor
+      v-if="showInputEditor"
+      :algorithm="activeAlgo"
+      :current-input="customInput"
+      :locale="locale"
+      @apply="applyCustomInput"
+      @close="showInputEditor = false"
+    />
+
+    <!-- Body: Monograph Plate Index + Active Interactive Plate -->
+    <div class="af-studio-body">
+      <aside class="af-catalog" aria-label="Algorithm catalog">
+        <div class="af-catalog-header">
+          <span>{{ locale === 'zh' ? '算法图版目录' : 'PLATE INDEX' }}</span>
+          <span class="af-tabular">08 PLATES</span>
+        </div>
+
+        <div class="af-catalog-groups">
+          <div v-for="group in groupedCatalog" :key="group.category" class="af-cat-group">
+            <div class="af-cat-title">
+              <AlgoIcons :name="group.meta.icon" :size="13" />
+              <span>{{ group.meta[locale] }}</span>
+            </div>
+            <button
+              v-for="algo in group.items"
+              :key="algo.meta.id"
+              type="button"
+              class="af-cat-item"
+              :class="{ active: algo.meta.id === activeAlgoId }"
+              @click="selectAlgorithm(algo.meta.id)"
+            >
+              <div class="af-cat-item-top">
+                <span class="af-cat-name">{{ resolveText(algo.meta.title, locale) }}</span>
+              </div>
+              <div class="af-cat-item-sub af-tabular">
+                <span>{{ algo.meta.complexity.time }}</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="af-catalog-foot">
+          <div class="af-foot-keys">
+            <span><kbd>Space</kbd> {{ locale === 'zh' ? '播放' : 'Play' }}</span>
+            <span><kbd>←</kbd><kbd>→</kbd> {{ locale === 'zh' ? '单步' : 'Step' }}</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="af-main-pane">
+        <!-- Editorial Plate Summary Header -->
+        <div class="af-plate-banner">
+          <div class="af-plate-banner-left">
+            <span class="af-plate-num af-tabular">PLATE {{ figureNumber }}</span>
+            <span class="af-plate-summary">{{ resolveText(activeAlgo.meta.summary, locale) }}</span>
+          </div>
+          <span v-if="activeTrace.inputSummary" class="af-input-summary af-tabular">
+            {{ activeTrace.inputSummary }}
+          </span>
+        </div>
+
+        <AlgoEmbed
+          ref="embedRef"
+          :trace="activeTrace"
+          :theme="theme"
+          :locale="locale"
+          :figure-number="figureNumber"
+          :initial-step="initialStep"
+          default-language="cpp"
+        />
+      </main>
+    </div>
   </div>
 </template>
 
 <style>
-.algoflow-app {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  background: var(--af-background);
-  color: var(--af-foreground);
-  transition: background 0.5s ease, color 0.5s ease;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-.slide-container {
-  flex: 1;
-  overflow: hidden;
-  position: relative;
+html,
+body,
+#app {
+  min-height: 100vh;
 }
 
-/* Slide transition animations */
-.slide-enter-active,
-.slide-leave-active {
-  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+body {
+  background: var(--af-bg);
+  color: var(--af-ink);
 }
+</style>
 
-.slide-enter-from {
-  opacity: 0;
-  transform: translateX(30px);
-}
-
-.slide-leave-to {
-  opacity: 0;
-  transform: translateX(-30px);
-}
-
-/* Fade transition */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-/* Toolbar fade transition */
-.toolbar-fade-enter-active,
-.toolbar-fade-leave-active {
-  transition: all 0.3s ease;
-}
-
-.toolbar-fade-enter-from,
-.toolbar-fade-leave-to {
-  opacity: 0;
-  transform: translateX(-50%) translateY(20px);
-}
-
-/* Thumbnail Navigation */
-.thumbnail-nav-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  backdrop-filter: blur(4px);
-}
-
-.thumbnail-nav {
-  background: var(--af-background);
-  border-radius: 12px;
-  padding: 20px;
-  max-width: 600px;
-  width: 90%;
-  max-height: 80vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-}
-
-.thumbnail-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.close-btn {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: rgba(0, 0, 0, 0.1);
-  border-radius: 8px;
-  font-size: 20px;
-  cursor: pointer;
-  color: var(--af-foreground);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.close-btn:hover {
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.thumbnail-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
-}
-
-.thumbnail-item {
+<style scoped>
+.af-embed-host {
+  min-height: 100vh;
   padding: 12px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.05);
-  cursor: pointer;
-  transition: all 0.2s;
-  border: 2px solid transparent;
 }
 
-.thumbnail-item:hover {
-  background: rgba(59, 130, 246, 0.1);
-}
-
-.thumbnail-item.active {
-  border-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.1);
-}
-
-.thumbnail-number {
-  font-size: 12px;
-  color: #64748b;
-  margin-bottom: 4px;
-}
-
-.thumbnail-title {
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Keyboard Hints */
-.keyboard-hints-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  backdrop-filter: blur(4px);
-}
-
-.keyboard-hints {
-  background: var(--af-background);
-  border-radius: 12px;
-  padding: 24px;
-  min-width: 320px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-}
-
-.hints-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.hints-content {
+.af-studio-shell {
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+/* Topbar */
+.af-topbar {
+  min-height: 54px;
+  padding: 8px 18px;
+  background: var(--af-surface);
+  border-bottom: 1px solid var(--af-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
 }
 
-.hint-row {
+.af-topbar-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
-.hint-row kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 28px;
-  padding: 0 8px;
-  background: rgba(0, 0, 0, 0.08);
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--af-foreground);
-}
-
-.hint-row span {
-  color: #64748b;
-  font-size: 14px;
-}
-
-/* Speaker Notes */
-.speaker-notes {
-  position: fixed;
-  bottom: 80px;
-  right: 20px;
-  width: 320px;
-  max-height: 200px;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  overflow: hidden;
-  z-index: 100;
-  backdrop-filter: blur(8px);
-}
-
-.notes-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.notes-close {
-  width: 24px;
-  height: 24px;
-  border: none;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 6px;
-  color: white;
-  font-size: 16px;
-  cursor: pointer;
+.af-brand {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
 }
 
-.notes-close:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-.notes-content {
-  padding: 16px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #374151;
-  overflow-y: auto;
-  max-height: 140px;
-}
-
-/* Drawing Canvas */
-.drawing-canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 50;
-  cursor: crosshair;
-}
-
-.drawing-toolbar {
-  position: fixed;
-  bottom: 80px;
-  left: 50%;
-  transform: translateX(-50%);
+.af-brand-text {
   display: flex;
-  gap: 8px;
-  padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-  z-index: 100;
+  flex-direction: column;
+  line-height: 1.05;
 }
 
-.color-btn-wrapper {
-  position: relative;
+.af-brand-name {
+  font-family: var(--af-font-display);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--af-ink);
 }
 
-.color-btn {
-  width: 28px;
-  height: 28px;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: transform 0.2s, border-color 0.2s;
+.af-brand-edition {
+  font-family: var(--af-font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--af-muted);
 }
 
-.color-btn:hover {
-  transform: scale(1.1);
-}
-
-.color-btn.active {
-  border-color: #333;
-}
-
-/* Eraser indicator */
-.eraser-indicator {
-  position: fixed;
-  border: 2px dashed #333;
-  border-radius: 50%;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-  z-index: 60;
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.drawing-canvas.eraser-cursor {
-  cursor: none;
-}
-
-/* Size menus */
-.size-menu {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  padding: 8px;
-  margin-bottom: 8px;
-  min-width: 100px;
-  z-index: 200;
-}
-
-.size-menu-title {
-  font-size: 10px;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 6px;
-  text-align: center;
-}
-
-.size-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 8px;
-  border: none;
-  background: transparent;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 12px;
-  color: #374151;
-  transition: background 0.15s;
-}
-
-.size-option:hover {
-  background: #f1f5f9;
-}
-
-.size-option.active {
-  background: #dbeafe;
-  color: #2563eb;
-}
-
-.size-preview {
-  display: inline-block;
-  width: 30px;
-  border-radius: 2px;
-}
-
-.size-circle {
-  display: inline-block;
-  border-radius: 50%;
-  background: #94a3b8;
-}
-
-.eraser-btn-wrapper {
-  position: relative;
-}
-
-.tool-btn {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: rgba(0, 0, 0, 0.05);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tool-btn:hover {
-  background: rgba(0, 0, 0, 0.1);
-}
-
-.tool-btn.active {
-  background: rgba(59, 130, 246, 0.2);
-  border: 1px solid #3b82f6;
-}
-
-.toolbar-divider {
+.af-divider {
   width: 1px;
   height: 24px;
-  background: rgba(0, 0, 0, 0.15);
-  margin: 0 4px;
+  background: var(--af-border-subtle);
 }
 
-/* Laser Pointer */
-.laser-pointer {
-  position: fixed;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ff0000 0%, #ff000080 50%, transparent 70%);
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-  z-index: 1000;
-  box-shadow: 0 0 20px #ff0000, 0 0 40px #ff000080;
-  animation: laser-pulse 1s ease-in-out infinite;
+.af-active-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--af-ink);
 }
 
-@keyframes laser-pulse {
-  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  50% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.8; }
+.af-tag {
+  font-family: var(--af-font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: var(--af-radius-sm);
+  background: var(--af-active-soft);
+  color: var(--af-active);
+  border: 1px solid var(--af-active);
 }
 
-/* Presenter View */
-.presenter-view {
-  height: 100vh;
-  background: #1a1a2e;
-  color: #fff;
+.af-topbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.af-select {
+  font-family: var(--af-font-mono);
+  font-size: 11.5px;
+  padding: 5px 10px;
+  border-radius: var(--af-radius);
+  border: 1px solid var(--af-border);
+  background: var(--af-surface-2);
+  color: var(--af-ink);
+  cursor: pointer;
+}
+
+.af-btn {
+  font-family: var(--af-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: var(--af-radius);
+  border: 1px solid var(--af-border);
+  background: var(--af-surface-2);
+  color: var(--af-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.af-btn:hover,
+.af-btn.active {
+  border-color: var(--af-active);
+  color: var(--af-active);
+}
+
+.af-btn-primary {
+  background: var(--af-active);
+  border-color: var(--af-active);
+  color: var(--af-on-accent);
+}
+
+.af-btn-primary:hover {
+  color: var(--af-on-accent);
+  opacity: 0.92;
+}
+
+/* Main Body Grid */
+.af-studio-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.af-catalog {
+  background: var(--af-surface);
+  border-right: 1px solid var(--af-border);
   display: flex;
   flex-direction: column;
 }
 
-.presenter-header {
+.af-catalog-header {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--af-border-subtle);
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 12px 24px;
-  background: #16213e;
-  border-bottom: 1px solid #0f3460;
+  font-family: var(--af-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--af-muted);
 }
 
-.presenter-title {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.presenter-timer {
-  font-size: 24px;
-  font-family: 'JetBrains Mono', monospace;
-  color: #4ade80;
-}
-
-.presenter-content {
+.af-catalog-groups {
   flex: 1;
-  display: flex;
-  padding: 16px;
-  gap: 16px;
-  overflow: hidden;
-}
-
-.presenter-current {
-  flex: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.presenter-label {
-  font-size: 12px;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.presenter-slide-preview {
-  flex: 1;
-  background: #fff;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-}
-
-.presenter-sidebar {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 300px;
-}
-
-.presenter-next {
-  background: #16213e;
-  border-radius: 12px;
-  padding: 16px;
-}
-
-.presenter-next-preview {
-  margin-top: 8px;
-  padding: 12px;
-  background: #0f3460;
-  border-radius: 8px;
-}
-
-.next-title {
-  font-size: 14px;
-  color: #e2e8f0;
-}
-
-.presenter-notes {
-  flex: 1;
-  background: #16213e;
-  border-radius: 12px;
-  padding: 16px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.notes-text {
-  flex: 1;
-  margin-top: 8px;
-  padding: 12px;
-  background: #0f3460;
-  border-radius: 8px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #e2e8f0;
   overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.af-cat-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.af-cat-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  font-family: var(--af-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--af-muted);
+}
+
+.af-cat-item {
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: var(--af-radius);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--af-ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.af-cat-item:hover {
+  background: var(--af-surface-2);
+  border-color: var(--af-border-subtle);
+}
+
+.af-cat-item.active {
+  background: var(--af-active-soft);
+  border-color: var(--af-active);
+}
+
+.af-cat-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--af-ink);
+}
+
+.af-cat-item.active .af-cat-name {
+  color: var(--af-active);
+}
+
+.af-cat-item-sub {
+  font-family: var(--af-font-mono);
+  font-size: 10px;
+  color: var(--af-muted);
+}
+
+.af-catalog-foot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--af-border-subtle);
+  background: var(--af-surface-2);
+}
+
+.af-foot-keys {
+  display: flex;
+  gap: 12px;
+  font-family: var(--af-font-mono);
+  font-size: 10.5px;
+  color: var(--af-muted);
+}
+
+.af-foot-keys kbd {
+  font-family: var(--af-font-mono);
+  font-size: 9.5px;
+  padding: 1px 4px;
+  border: 1px solid var(--af-border-subtle);
+  border-radius: var(--af-radius-sm);
+  background: var(--af-surface);
+  color: var(--af-ink);
+  margin-right: 3px;
+}
+
+/* Main Content Pane */
+.af-main-pane {
+  padding: 14px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  background: var(--af-bg);
+}
+
+.af-plate-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--af-border-subtle);
+}
+
+.af-plate-banner-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.af-plate-num {
+  font-family: var(--af-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--af-active);
+  white-space: nowrap;
+}
+
+.af-plate-summary {
+  font-size: 12.5px;
+  color: var(--af-muted);
+}
+
+.af-input-summary {
+  font-family: var(--af-font-mono);
+  font-size: 11px;
+  color: var(--af-muted);
+  background: var(--af-surface);
+  border: 1px solid var(--af-border-subtle);
+  padding: 2px 8px;
+  border-radius: var(--af-radius);
+}
+
+@media (max-width: 1080px) {
+  .af-studio-body {
+    grid-template-columns: 1fr;
+  }
+  .af-catalog {
+    border-right: none;
+    border-bottom: 1px solid var(--af-border);
+  }
+  .af-catalog-groups {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 }
 </style>
