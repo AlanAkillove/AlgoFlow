@@ -289,19 +289,21 @@ watch(
     <!-- Body: Monograph Plate Index + Active Interactive Plate -->
     <div class="af-studio-body" :class="{ 'af-catalog-hidden': !showCatalog }">
       <aside v-if="showCatalog" class="af-catalog" aria-label="Algorithm catalog">
-        <div class="af-catalog-header">
-          <span>{{ locale === 'zh' ? '算法图版目录' : 'PLATE INDEX' }}</span>
-          <span class="af-tabular">{{ String(BUILTIN_ALGORITHMS.length).padStart(2, '0') }} PLATES</span>
-        </div>
+        <div class="af-catalog-top">
+          <div class="af-catalog-header">
+            <span>{{ locale === 'zh' ? '算法图版目录' : 'PLATE INDEX' }}</span>
+            <span class="af-tabular">{{ String(BUILTIN_ALGORITHMS.length).padStart(2, '0') }} PLATES</span>
+          </div>
 
-        <div class="af-catalog-search">
-          <input
-            v-model="catalogQuery"
-            type="search"
-            class="af-search-input"
-            :placeholder="locale === 'zh' ? '筛选算法 / 标签...' : 'Filter plates or tags...'"
-            :aria-label="locale === 'zh' ? '筛选算法' : 'Filter algorithm plates'"
-          />
+          <div class="af-catalog-search">
+            <input
+              v-model="catalogQuery"
+              type="search"
+              class="af-search-input"
+              :placeholder="locale === 'zh' ? '筛选算法 / 标签...' : 'Filter plates or tags...'"
+              :aria-label="locale === 'zh' ? '筛选算法' : 'Filter algorithm plates'"
+            />
+          </div>
         </div>
 
         <div class="af-catalog-groups">
@@ -585,6 +587,12 @@ body {
   overflow: hidden;
 }
 
+.af-catalog-top {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
 .af-catalog-search {
   padding: 7px 9px;
   border-bottom: 1px solid var(--af-border-subtle);
@@ -634,6 +642,7 @@ body {
 .af-cat-group {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   border: 1px solid var(--af-border-subtle);
   border-radius: var(--af-radius);
   background: var(--af-surface-2);
@@ -867,7 +876,45 @@ body {
   .af-catalog {
     border-right: none;
     border-bottom: 1px solid var(--af-border);
-    max-height: 240px;
+    max-height: none;
+    overflow: visible;
+  }
+  .af-catalog-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--af-border-subtle);
+  }
+  .af-catalog-header {
+    padding: 0;
+    border-bottom: none;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .af-catalog-search {
+    padding: 0;
+    border-bottom: none;
+    flex: 1;
+    max-width: 280px;
+  }
+  .af-catalog-groups {
+    overflow: visible;
+    padding: 7px 10px;
+    gap: 5px;
+  }
+  .af-cat-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 5px;
+  }
+  .af-cat-item {
+    border-color: var(--af-border-subtle);
+    background: var(--af-surface-2);
+  }
+  .af-catalog-foot {
+    display: none;
   }
   .af-main-pane {
     overflow: visible;
