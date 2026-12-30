@@ -31,6 +31,16 @@ const showInputEditor = ref<boolean>(false)
 const copiedEmbed = ref<boolean>(false)
 const catalogQuery = ref<string>('')
 const showCatalog = ref<boolean>(true)
+const expandedCategory = ref<AlgorithmCategory | null>(initialAlgo.meta.category)
+
+function isCategoryOpen(cat: AlgorithmCategory): boolean {
+  if (catalogQuery.value.trim().length > 0) return true
+  return expandedCategory.value === cat
+}
+
+function toggleCategory(cat: AlgorithmCategory): void {
+  expandedCategory.value = expandedCategory.value === cat ? null : cat
+}
 
 const studioRootRef = ref<HTMLElement | null>(null)
 const embedRef = ref<InstanceType<typeof AlgoEmbed> | null>(null)
@@ -53,6 +63,7 @@ function selectAlgorithm(id: string) {
   const next = getAlgorithmById(id)
   if (!next) return
   activeAlgoId.value = next.meta.id
+  expandedCategory.value = next.meta.category
   activePresetIndex.value = 0
   customInput.value = next.presets[0].input
   showInputEditor.value = false
@@ -294,26 +305,62 @@ watch(
         </div>
 
         <div class="af-catalog-groups">
-          <div v-for="group in groupedCatalog" :key="group.category" class="af-cat-group">
-            <div class="af-cat-title">
-              <AlgoIcons :name="group.meta.icon" :size="13" />
-              <span>{{ group.meta[locale] }}</span>
-            </div>
+          <div
+            v-for="group in groupedCatalog"
+            :key="group.category"
+            class="af-cat-group"
+            :class="{ open: isCategoryOpen(group.category) }"
+          >
             <button
-              v-for="algo in group.items"
-              :key="algo.meta.id"
               type="button"
-              class="af-cat-item"
-              :class="{ active: algo.meta.id === activeAlgoId }"
-              @click="selectAlgorithm(algo.meta.id)"
+              class="af-cat-trigger"
+              :class="{
+                open: isCategoryOpen(group.category),
+                'has-active': group.items.some((a) => a.meta.id === activeAlgoId),
+              }"
+              :aria-expanded="isCategoryOpen(group.category)"
+              @click="toggleCategory(group.category)"
             >
-              <div class="af-cat-item-top">
-                <span class="af-cat-name">{{ resolveText(algo.meta.title, locale) }}</span>
-              </div>
-              <div class="af-cat-item-sub af-tabular">
-                <span>{{ algo.meta.complexity.time }}</span>
-              </div>
+              <span class="af-cat-trigger-left">
+                <AlgoIcons :name="group.meta.icon" :size="13" />
+                <span>{{ group.meta[locale] }}</span>
+              </span>
+              <span class="af-cat-trigger-right">
+                <span class="af-cat-count af-tabular">{{ String(group.items.length).padStart(2, '0') }}</span>
+                <svg
+                  class="af-cat-chevron"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4.2 2.8L7.6 6L4.2 9.2" />
+                </svg>
+              </span>
             </button>
+
+            <div v-show="isCategoryOpen(group.category)" class="af-cat-items">
+              <button
+                v-for="algo in group.items"
+                :key="algo.meta.id"
+                type="button"
+                class="af-cat-item"
+                :class="{ active: algo.meta.id === activeAlgoId }"
+                @click="selectAlgorithm(algo.meta.id)"
+              >
+                <div class="af-cat-item-top">
+                  <span class="af-cat-name">{{ resolveText(algo.meta.title, locale) }}</span>
+                </div>
+                <div class="af-cat-item-sub af-tabular">
+                  <span>{{ algo.meta.complexity.time }}</span>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -581,26 +628,103 @@ body {
   padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
 .af-cat-group {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  border: 1px solid var(--af-border-subtle);
+  border-radius: var(--af-radius);
+  background: var(--af-surface-2);
+  overflow: hidden;
 }
 
-.af-cat-title {
+.af-cat-group.open {
+  border-color: var(--af-border);
+  background: var(--af-surface);
+}
+
+.af-cat-trigger {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 7px 9px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
-  padding: 2px 5px;
-  font-family: var(--af-font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-align: left;
+  line-height: 1.25;
+  cursor: pointer;
   color: var(--af-muted);
+  font-family: var(--af-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.af-cat-trigger:hover {
+  color: var(--af-ink);
+  background: var(--af-surface);
+}
+
+.af-cat-trigger.has-active {
+  color: var(--af-active);
+}
+
+.af-cat-trigger.open {
+  color: var(--af-ink);
+  border-bottom: 1px solid var(--af-border-subtle);
+  background: var(--af-surface-2);
+}
+
+.af-cat-trigger-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.af-cat-trigger-left > :first-child {
+  flex-shrink: 0;
+}
+
+.af-cat-trigger-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.af-cat-count {
+  font-size: 9.5px;
+  padding: 1px 4px;
+  border-radius: var(--af-radius-sm);
+  background: var(--af-bg-well);
+  color: var(--af-muted);
+}
+
+.af-cat-trigger.has-active .af-cat-count {
+  background: var(--af-active-soft);
+  color: var(--af-active);
+}
+
+.af-cat-chevron {
+  transition: transform 0.16s ease;
+}
+
+.af-cat-trigger.open .af-cat-chevron {
+  transform: rotate(90deg);
+}
+
+.af-cat-items {
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .af-cat-item {
